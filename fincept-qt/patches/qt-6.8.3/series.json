@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "qt_version": "6.8.3",
+  "upstream_archive": "https://codeload.github.com/qt/qtbase/tar.gz/refs/tags/v6.8.3",
+  "upstream_archive_sha256": "cea5c8f2c20d9cbd684f8a402721e63b87a2886e906f6ec7e0f7e1ff69c83206",
+  "patches": [
+    {
+      "file": "0001-macos-a11y-cache-reference-ownership.patch",
+      "sha256": "8fd2ba5f00dbf86e063277701f4265fdd4062e4364ef650604779e943ad1dac6",
+      "upstream_commit": "0ee6ee5362d914ce97f70db31436056e1cea33e1",
+      "upstream_url": "https://github.com/qt/qtbase/commit/0ee6ee5362d914ce97f70db31436056e1cea33e1",
+      "adaptation": "None; original Qt 6.8 cherry-pick of b1ed5f656f064e553b33752f8e87d2f5b9553e38."
+    },
+    {
+      "file": "0002-macos-a11y-preserve-interface-ownership.patch",
+      "sha256": "85f50f269a9091dc518b2f04dc67a90b2cec3ffe4de3d0a6546dd3eb1a363ba2",
+      "upstream_commit": "8148c48deb8e4345bacb797cb75c011df6f797fa",
+      "upstream_url": "https://github.com/qt/qtbase/commit/8148c48deb8e4345bacb797cb75c011df6f797fa",
+      "upstream_patch_sha256": "494948a1d45b96c0ff16a3432cfde0f0ed205fa56ad923af1ab6c84aa07309b9",
+      "adaptation": "Test hunk locations and slot context only, adjusted to the shorter Qt 6.8.3 test file. Production hunks and test body unchanged."
+    }
+  ],
+  "source_files": {
+    "src/gui/accessible/qaccessiblecache_mac.mm": {
+      "before_sha256": "471b86103fe26eb95f4e854a7a527c901689897216d3656d35425621086bd92e",
+      "after_sha256": "7e98bb5e9544b5c36c29d17d1a88fa65b16e02adf257be5bbb726e356ecb15b3"
+    },
+    "src/gui/accessible/qaccessiblecache_p.h": {
+      "before_sha256": "b59ab7a8c236a85dad875c3d658df22118a28009ff0e599b7868aabac4d8071a",
+      "after_sha256": "9590aebc32779d4ae4adeeac8797879bf60800ee984c5226750cb711e323c9d9"
+    },
+    "src/plugins/platforms/cocoa/qcocoaaccessibilityelement.h": {
+      "before_sha256": "d74e1b468f5d8500d1206041d5c0daf37beaa018df872751eada913405bec3bc",
+      "after_sha256": "d74e1b468f5d8500d1206041d5c0daf37beaa018df872751eada913405bec3bc"
+    },
+    "src/plugins/platforms/cocoa/qcocoaaccessibilityelement.mm": {
+      "before_sha256": "1c88816b55de3bd24e53f13aebd42d429a395c925bd33ef641c0a5807d36198a",
+      "after_sha256": "da4bbb8cd4ce85418ca73810ac3ad097284d048e3024131107fb281222bf4e7c"
+    },
+    "src/plugins/platforms/ios/quiaccessibilityelement.mm": {
+      "before_sha256": "f50c607cd2d14ce7c00366ba88f2a8abdc99447693d0bfb1a3fbacb534c2c5e5",
+      "after_sha256": "2bf5f4cb505cba348e8990ef17f4dc227952100c4e1caa17fdfb7ebafe5d6737"
+    },
+    "tests/auto/other/qaccessibilitymac/tst_qaccessibilitymac.mm": {
+      "before_sha256": "41cc1ffdd67fe32ae624b87662e806e682acd7e6a851c2aaebf00ac61e4ecd08",
+      "after_sha256": "1d5b6bc31a7b48aac305febfd4aead97d925c4a0e543c875816548f259ade613"
+    }
+  },
+  "archive_filename": "qtbase-v6.8.3.tar.gz",
+  "archive_top_level": "qtbase-6.8.3"
+}
