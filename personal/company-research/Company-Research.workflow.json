@@ -6,10 +6,18 @@
   "static_data": {
     "execution_mode": "paper",
     "artifact_version": 6,
-    "execution_verified": false,
+    "execution_verified": true,
     "source_concurrency_max": 3,
     "user_input_node_id": "06e52c24-614e-5477-aa8c-7aae53dba773",
-    "build_notes": "Automatic research requires the native agent.workbench_research node. The local Nodes Execute confirmation grants only that research execution; no external-agent or destructive-tool setting changes. Current request is invalidated before collection, then the pinned dated package and dynamic prompt feed the research node. A unique analysis folder preserves each report. Live v6 verification pending."
+    "build_notes": "Automatic research requires the native agent.workbench_research node. The local Nodes Execute confirmation grants only that research execution; no external-agent or destructive-tool setting changes. Current request is invalidated before collection, then the pinned dated package and dynamic prompt feed the research node. A unique analysis folder preserves each report. Native ENB end-to-end run and report viewing passed on 2026-11-09; one tested company/runtime, not all future inputs.",
+    "verification": {
+      "date": "2026-11-09",
+      "ticker": "ENB",
+      "saved_workflow_id": "0bb4d794-297d-4dd7-a66f-3251bb4c4e00",
+      "run_id": "78967322-01fc-40d8-a23d-e9e38cdd10c3",
+      "report_path": "/Users/kentrologia/Documents/Codex/2026-11-09/i-need-your-help-with-this/outputs/company-research-runs/ENB-20261109T123302Z-82c6749f/analysis-043e34fd-a00b-4178-ba7a-e0605b7a0975/RESULT.md",
+      "scope": "Native local Execute approval, all collector steps, automatic Codex Analysis launch, saved report and native viewer. Cancellation checked offline only."
+    }
   },
   "nodes": [
     {

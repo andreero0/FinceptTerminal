@@ -6,4 +6,4 @@ This export is configured for the existing research workspace on Ero’s Mac; it
 
 The collectors use the existing local Python/market-data environment and focus on US 10-K/10-Q filing coverage. Existing signed-in Codex access is required. Broad destructive-tool and external-agent permissions remain off.
 
-Native live test is in progress. The original manual collector remains saved separately in the app.
+Native ENB end-to-end test passed: collection, automatic launch, report persistence and report viewer. Installation is pending approval. The original manual collector remains saved separately in the app.

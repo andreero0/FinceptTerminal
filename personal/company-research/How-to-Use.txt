@@ -1,0 +1,44 @@
+COMPANY RESEARCH — AUTOMATIC RESEARCH FROM NODES
+
+CURRENT STATUS
+
+Verified on 9 November 2026: the new workflow collected Enbridge evidence, started Codex automatically, saved the completed report and opened it through VIEW RESEARCH REPORT in Fincept. The analysis took about 11 minutes in this test; future runs may differ. The full app build, 72 focused native checks and offline dynamic-package checks passed. The installed /Applications app has not yet been replaced; these instructions currently apply to the tested update copy.
+
+HOW TO RUN IT
+
+1. Open Nodes > Company Research — Automatic.
+2. Select ENTER TICKER HERE. Change Value to your company's ticker, then Save.
+3. Choose Execute. When the confirmation appears, choose Collect and research.
+4. Leave the workflow running. It first collects evidence, then starts Codex research automatically and waits for the report to finish and save.
+5. When the final research step succeeds, choose VIEW RESEARCH REPORT in the Run Log. If the log is below the window, scroll down using the far-right scrollbar; scroll inside the log to reach its last entry.
+
+The ticker is your only required research input. A personal decision about adding money still needs your investment horizon, position size and risk limits. The workflow prepares the company-specific instructions and passes the exact evidence package to Codex. You do not need to choose a Workbench folder, paste a prompt or select a template.
+
+“Template” means optional ready-made starter instructions for a manual Workbench task. Company Research generates its own instructions for the current company, so that template menu is not part of this flow.
+
+WHAT TO EXPECT
+
+The research uses your existing signed-in Codex/ChatGPT access; no new API key is needed. The broad Destructive AI Tools and external-agent permission settings stay OFF. The local Collect and research confirmation authorises this particular workflow execution.
+
+The report should explain the business in plain English, assess its financial history and cash generation, examine filings and consequential news, compare suitable peers, and present the strongest supporting and contrary evidence. Look for bull, base and bear valuation scenarios when their assumptions can be justified, with sensitivity to the inputs. If essential information is unavailable or conflicting, the affected valuation should be withheld and the gap explained.
+
+The instructions adapt to the company, industry, security and currencies actually found in the evidence. A pipeline business should receive different economic tests from a semiconductor manufacturer. Company identity and accounting scope must be checked against primary disclosures; a ticker alone does not establish the right business model.
+
+Long-term business and valuation judgments stay separate from short-term trade entry, invalidation and risk sizing. This is one model's self-reviewed analysis, not independent analysts. It supplies research, not a guaranteed buying signal or an automatic trade.
+
+STATUS, STOPPING AND SAVED REPORTS
+
+A successful collection step means the data stage finished; the report is ready only when the final research step succeeds. Check the report's ticker, evidence date and stated gaps. A failed or stopped run is not a completed report.
+
+While research is running, Stop in Nodes requests cancellation of the research run started by that workflow. It should not cancel unrelated Workbench sessions. This cancellation behavior still needs live verification with the installed build.
+
+Each research execution gets its own analysis folder inside its dated evidence package, preserving previous reports. The result points to the saved report.
+
+COVERAGE LIMITS
+
+The collectors focus on US 10-K/10-Q filings. Amendments, missing sections, headline-only news and different filing regimes may need additional public research. Mixed currencies, financial periods or accounting definitions must be reconciled before ratios are trusted. Successful runs do not establish that the app's crashes are fixed.
+
+Assumptions: the intended company is identified correctly and data/Codex services are available. Missing disclosures, sustainable cash flow, valuation inputs and your portfolio constraints can change the conclusion.
+
+VERIFIED ENBRIDGE REPORT
+/Users/kentrologia/Documents/Codex/2026-11-09/i-need-your-help-with-this/outputs/company-research-runs/ENB-20261109T123302Z-82c6749f/analysis-043e34fd-a00b-4178-ba7a-e0605b7a0975/RESULT.md

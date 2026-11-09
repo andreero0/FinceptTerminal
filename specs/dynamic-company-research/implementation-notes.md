@@ -31,3 +31,10 @@
 - Workflows with more than 15 research steps are refused before approval so no research step can be hidden by confirmation truncation. The generated company workflow has one research step.
 - Existing origin is public. Created the private FinceptTerminal-personal backup repository per the user's repository policy; public origin is unchanged.
 - Preserved the installed app in a dated rollback copy with the same executable SHA-256. Packaging and native end-to-end verification remain pending; installed app unchanged.
+
+## Native end-to-end result
+- The self-contained staged app launched successfully. Native import/save created Company Research — Automatic; Execute and Collect and research collected ENB and automatically launched Codex without composer input.
+- Run78967322-01fc-40d8-a23d-e9e38cdd10c3 completed in666.918seconds; Nodes completed39steps in689.7seconds. RESULT.md exists, and the native VIEW RESEARCH REPORT button opened its4392-word report with53source links. Broad permissions were unchanged.
+- Bundle audit covers42Mach-O files: no non-system absolute dependencies or absolute rpaths; deep strict code-signature verification passed. The10EDGAR Python modules match the installed reader byte for byte. This is packaged for the current Mac, not tested on older macOS.
+- UI caveat: the existing outer dock scrollbar can leave RunLog below the viewport. Scroll the far-right bar down, then the inner log to its last row. Cancellation remains tested offline, not by aborting paid research.
+- Installed replacement awaits the explicit confirmation required by the main repo’s CLAUDE.md. The staged running app and saved research are usable; the original app remains unchanged and backed up.
