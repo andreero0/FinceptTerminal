@@ -4,6 +4,8 @@ CURRENT STATUS
 
 Verified on 9 November 2026: the new workflow collected Enbridge evidence, started Codex automatically, saved the completed report and opened it through VIEW RESEARCH REPORT in Fincept. The analysis took about 11 minutes in this test; future runs may differ. The full app build, 72 focused native checks and offline dynamic-package checks passed. The installed /Applications app has not yet been replaced; these instructions currently apply to the tested update copy.
 
+The saved instructions were then expanded to require separate macroeconomic, microeconomic, breaking-event and price-reaction sections. This revised brief passed offline checks and was saved in Fincept; it has not yet produced a new full report. The completed Enbridge report predates that expansion.
+
 HOW TO RUN IT
 
 1. Open Nodes > Company Research — Automatic.
@@ -23,6 +25,14 @@ The research uses your existing signed-in Codex/ChatGPT access; no new API key i
 The report should explain the business in plain English, assess its financial history and cash generation, examine filings and consequential news, compare suitable peers, and present the strongest supporting and contrary evidence. Look for bull, base and bear valuation scenarios when their assumptions can be justified, with sensitivity to the inputs. If essential information is unavailable or conflicting, the affected valuation should be withheld and the gap explained.
 
 The instructions adapt to the company, industry, security and currencies actually found in the evidence. A pipeline business should receive different economic tests from a semiconductor manufacturer. Company identity and accounting scope must be checked against primary disclosures; a ticker alone does not establish the right business model.
+
+The report must now investigate four distinct areas:
+- Economy: relevant interest rates, inflation, growth, credit, currencies, commodities and policy, explaining how they reach this company's profits, cash flow and valuation.
+- Business economics: pricing power, customers, suppliers, competition, capacity, costs, unit economics and cash generation per share.
+- Breaking events: today's news, the previous seven days and unresolved older events. Verify identities and original sources; distinguish facts, allegations, responses and unresolved investigations.
+- Price reaction: verify the move and timing, compare suitable market and sector benchmarks, check competing explanations, and distinguish price from total returns. A headline followed by a fall does not establish that it caused the fall.
+
+Material findings should change the valuation scenarios and monitoring checklist where justified. Missing data must be disclosed. This is a report produced at a stated cutoff, not continuous news monitoring or a prediction of future news.
 
 Long-term business and valuation judgments stay separate from short-term trade entry, invalidation and risk sizing. This is one model's self-reviewed analysis, not independent analysts. It supplies research, not a guaranteed buying signal or an automatic trade.
 
