@@ -26,6 +26,7 @@ class ExecutionResultsPanel : public QWidget {
     void set_mode_banner(const QString& text, bool live);
     /// A node was launched — show it as RUNNING until its result arrives.
     void add_node_running(const QString& node_id, const QString& node_label);
+    void update_node_progress(const QString& node_id, const QString& message);
     /// `node_label` is the node's display name; when empty the card falls back to a short id.
     void add_node_result(const NodeExecutionResult& result, const QString& node_label = {});
     void set_finished(const WorkflowExecutionResult& result);

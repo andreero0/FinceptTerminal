@@ -1,10 +1,17 @@
 #include "screens/node_editor/properties/ExecutionResultsPanel.h"
 
 #include "ui/theme/Theme.h"
+#include "services/workflow/WorkbenchResearchPolicy.h"
 
 #include <QClipboard>
 #include <QCoreApplication>
 #include <QFrame>
+#include <QDialog>
+#include <QDesktopServices>
+#include <QFile>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QTextBrowser>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QJsonArray>
@@ -12,6 +19,8 @@
 #include <QScrollBar>
 #include <QStyle>
 #include <QTimer>
+#include <QUrl>
+#include <QVariant>
 
 #include <cmath>
 
@@ -20,6 +29,22 @@ namespace fincept::workflow {
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 namespace {
+
+// Model-authored Markdown is display content. It may not make the viewer load
+// local files, remote images or other resources, or navigate arbitrary schemes.
+class ResearchReportBrowser final : public QTextBrowser {
+  public:
+    explicit ResearchReportBrowser(QWidget* parent) : QTextBrowser(parent) {
+        setReadOnly(true);
+        setOpenExternalLinks(false);
+        setOpenLinks(false);
+        connect(this, &QTextBrowser::anchorClicked, this, [](const QUrl& url) {
+            if (research::is_public_citation(url))
+                QDesktopServices::openUrl(url);
+        });
+    }
+    QVariant loadResource(int, const QUrl&) override { return {}; }
+};
 
 QString erp_duration(int ms) {
     if (ms < 1000)
@@ -58,6 +83,7 @@ QString erp_tr(const char* text) {
 QLabel* erp_label(const QString& text, const char* object_name) {
     auto* l = new QLabel(text);
     l->setObjectName(object_name);
+    l->setTextFormat(Qt::PlainText);
     return l;
 }
 
@@ -133,6 +159,49 @@ QWidget* erp_result_card(const NodeExecutionResult& result, const QString& node_
             text->setWordWrap(true);
             text->setTextInteractionFlags(Qt::TextSelectableByMouse);
             vl->addWidget(text);
+            // Only the executor's native, nonserialized provenance may expose
+            // a report. Neither model JSON nor the current canvas supplies trust.
+            if (!result.trusted_research_report_path.isEmpty()) {
+                const QString report_path = result.trusted_research_report_path;
+                const QString analysis_dir = result.trusted_research_analysis_dir;
+                const QString research_root = result.trusted_research_root;
+                auto* view_report = new QPushButton(erp_tr("VIEW RESEARCH REPORT"), card);
+                view_report->setEnabled(research::is_safe_report_path(research_root, analysis_dir, report_path));
+                QObject::connect(view_report, &QPushButton::clicked, card,
+                                 [card, report_path, analysis_dir, research_root] {
+                    // Recheck at the time of opening: the file or an ancestor
+                    // may have moved or become a link since execution finished.
+                    if (!research::is_safe_report_path(research_root, analysis_dir, report_path)) {
+                        QMessageBox::warning(card, erp_tr("Research report"),
+                                             erp_tr("The saved report could not be opened."));
+                        return;
+                    }
+                    QFile file(report_path);
+                    if (QFileInfo(report_path).size() > 2 * 1024 * 1024 || !file.open(QIODevice::ReadOnly)) {
+                        QMessageBox::warning(card, erp_tr("Research report"),
+                                             erp_tr("The saved report could not be opened."));
+                        return;
+                    }
+                    const QByteArray content = file.read(2 * 1024 * 1024 + 1);
+                    if (content.size() > 2 * 1024 * 1024 || file.error() != QFileDevice::NoError) {
+                        QMessageBox::warning(card, erp_tr("Research report"),
+                                             erp_tr("The saved report could not be opened."));
+                        return;
+                    }
+                    QDialog dialog(card);
+                    dialog.setWindowTitle(erp_tr("Company research report"));
+                    dialog.resize(1000, 760);
+                    auto* layout = new QVBoxLayout(&dialog);
+                    auto* browser = new ResearchReportBrowser(&dialog);
+                    browser->setMarkdown(QString::fromUtf8(content));
+                    layout->addWidget(browser);
+                    auto* close = new QPushButton(erp_tr("CLOSE"), &dialog);
+                    QObject::connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
+                    layout->addWidget(close, 0, Qt::AlignRight);
+                    dialog.exec();
+                });
+                vl->addWidget(view_report);
+            }
             if (obj.contains("exec_ms"))
                 vl->addWidget(
                     erp_label(erp_tr("Agent ran in %1").arg(erp_duration(obj.value("exec_ms").toInt())), "resultDim"));
@@ -378,6 +447,22 @@ void ExecutionResultsPanel::add_node_running(const QString& node_id, const QStri
                                node_label.isEmpty() ? node_id.left(8) + "…" : node_label, node_id, QString());
     insert_card(card);
     running_cards_.insert(node_id, card);
+    scroll_to_bottom();
+}
+
+void ExecutionResultsPanel::update_node_progress(const QString& node_id, const QString& message) {
+    auto* card = running_cards_.value(node_id, nullptr);
+    if (!card)
+        return;
+    auto* text = card->findChild<QLabel*>(QStringLiteral("researchProgress"));
+    if (!text) {
+        text = erp_label({}, "researchProgress");
+        text->setWordWrap(true);
+        text->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        qobject_cast<QVBoxLayout*>(card->layout())->addWidget(text);
+    }
+    text->setText(message);
+    copy_buffer_ += message + QLatin1Char('\n');
     scroll_to_bottom();
 }
 

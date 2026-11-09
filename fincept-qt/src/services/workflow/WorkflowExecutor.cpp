@@ -5,6 +5,8 @@
 #include "services/workflow/AuditLogger.h"
 #include "services/workflow/ExpressionEngine.h"
 #include "services/workflow/NodeRegistry.h"
+#include "services/workflow/WorkbenchResearchPolicy.h"
+#include "services/workflow/WorkbenchResearchOperation.h"
 
 #include <QDateTime>
 #include <QJsonArray>
@@ -169,14 +171,19 @@ bool WorkflowExecutor::is_run_active(const QString& run_token) {
 void WorkflowExecutor::release_run_token() {
     if (run_token_.isEmpty())
         return;
-    QMutexLocker lock(&wf_executor_detail::g_active_runs_mutex);
-    wf_executor_detail::g_active_runs.remove(run_token_);
+    {
+        QMutexLocker lock(&wf_executor_detail::g_active_runs_mutex);
+        wf_executor_detail::g_active_runs.remove(run_token_);
+    }
+    emit research_cancel_requested();
 }
 
 // ── Run set-up ─────────────────────────────────────────────────────────
 
 bool WorkflowExecutor::prepare_run(const WorkflowDef& workflow) {
     workflow_ = workflow;
+    research_grants_ = std::move(pending_research_grants_);
+    pending_research_grants_.clear();
     running_ = true;
     stop_requested_ = false;
     pending_count_ = 0;
@@ -722,6 +729,13 @@ void WorkflowExecutor::launch_single_node(const QString& node_id) {
         return;
     }
 
+    if (nd.type == QLatin1String(research::kNodeType) &&
+        !research::permits_node(research_grants_, depth_, node_id, node_params.value("research_root").toString())) {
+        fail_without_running(node_id, "Workbench Research requires confirmation from this visible Node Editor run. "
+                                      "Headless, scheduled and nested research nodes are not authorized.");
+        return;
+    }
+
     emit node_started(node_id);
 
     pending_count_++;
@@ -738,23 +752,28 @@ void WorkflowExecutor::launch_single_node(const QString& node_id) {
     try {
         // Anything the node starts synchronously (a sub-workflow) sees us as its parent.
         wf_executor_detail::LaunchScope scope(this);
-        type_def->execute(node_params, inputs,
-                          [self, node_id, node_start, reported](bool success, QJsonValue output, QString error) {
-                              if (reported->exchange(true))
-                                  return;
-                              if (!self)
-                                  return;
-                              QMetaObject::invokeMethod(
-                                  self,
-                                  [self, node_id, success, output = std::move(output), error = std::move(error),
-                                   node_start]() {
-                                      if (!self)
-                                          return;
-                                      int duration = static_cast<int>(QDateTime::currentMSecsSinceEpoch() - node_start);
-                                      self->on_node_done(node_id, success, output, error, duration);
-                                  },
-                                  Qt::QueuedConnection);
-                          });
+        auto complete = [self, node_id, node_start, reported](bool success, QJsonValue output, QString error,
+                                                            research::ReportBinding binding) {
+            if (reported->exchange(true) || !self)
+                return;
+            QMetaObject::invokeMethod(
+                self,
+                [self, node_id, success, output = std::move(output), error = std::move(error), node_start,
+                 binding = std::move(binding)]() {
+                    if (!self)
+                        return;
+                    int duration = static_cast<int>(QDateTime::currentMSecsSinceEpoch() - node_start);
+                    self->on_node_done(node_id, success, output, error, duration, binding);
+                },
+                Qt::QueuedConnection);
+        };
+        if (nd.type == QLatin1String(research::kNodeType))
+            execute_workbench_research(this, node_id, node_params.value("research_root").toString(), inputs,
+                                       std::move(complete));
+        else
+            type_def->execute(node_params, inputs, [complete = std::move(complete)](bool ok, QJsonValue data, QString error) {
+                complete(ok, std::move(data), std::move(error), {});
+            });
     } catch (const std::exception& ex) {
         LOG_ERROR("Executor", QString("Node %1 threw exception: %2").arg(node_id, ex.what()));
         if (!reported->exchange(true))
@@ -767,7 +786,7 @@ void WorkflowExecutor::launch_single_node(const QString& node_id) {
 }
 
 void WorkflowExecutor::on_node_done(const QString& node_id, bool success, const QJsonValue& output,
-                                    const QString& error, int duration_ms) {
+                                    const QString& error, int duration_ms, const research::ReportBinding& report_binding) {
     if (!running_) {
         // The run was already finished (forced stop) and this node was abandoned.
         // Keep the audit trail honest — an order node may well have gone through.
@@ -788,6 +807,12 @@ void WorkflowExecutor::on_node_done(const QString& node_id, bool success, const 
     nr.output = output;
     nr.error = error;
     nr.duration_ms = duration_ms;
+    if (success && !report_binding.report_path.isEmpty()) {
+        nr.trusted_research_root = report_binding.research_root;
+        nr.trusted_research_analysis_dir = report_binding.analysis_dir;
+        nr.trusted_research_report_path = report_binding.report_path;
+    }
+
 
     results_.insert(node_id, nr);
 
@@ -923,7 +948,8 @@ QJsonObject WorkflowExecutor::resolved_parameters(const NodeDef& node, const Nod
 
     // Order / risk nodes keep exactly the literal values the user typed: what is sent to a
     // broker must never depend on upstream data through a text template.
-    if (node.type.startsWith(QLatin1String("trading.")) || node.type.startsWith(QLatin1String("safety.")))
+    if (node.type.startsWith(QLatin1String("trading.")) || node.type.startsWith(QLatin1String("safety.")) ||
+        node.type == QLatin1String(research::kNodeType))
         return node.parameters;
 
     // Expression context = the merged upstream objects (later inputs win on a key clash); a

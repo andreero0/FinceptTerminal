@@ -1431,6 +1431,8 @@ set(SERVICE_SOURCES
     src/services/workflow/NodeRegistry.cpp
     src/services/workflow/WorkflowService.cpp
     src/services/workflow/WorkflowExecutor.cpp
+    src/services/workflow/WorkbenchResearchPolicy.cpp
+    src/services/workflow/WorkbenchResearchOperation.cpp
     src/services/workflow/ExpressionEngine.cpp
 
     src/services/pushpins/PushpinService.cpp

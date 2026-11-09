@@ -447,6 +447,10 @@ void NodeEditorScreen::wire_signals() {
         scene_->set_edges_animated(node_id, true);
         results_panel_->add_node_running(node_id, item ? item->node_def().name : QString());
     });
+    connect(&svc, &WorkflowService::node_execution_progress, this,
+            [this](const QString& node_id, const QString& message) {
+                results_panel_->update_node_progress(node_id, message);
+            });
     connect(&svc, &WorkflowService::node_execution_completed, this,
             [this](const QString& node_id, const NodeExecutionResult& result) {
                 auto* item = scene_->find_node(node_id);
@@ -880,10 +884,12 @@ void NodeEditorScreen::start_run(const QString& from_node_id, bool already_confi
     for (auto* item : scene_->node_items())
         item->set_execution_state("idle");
 
-    if (from_node_id.isEmpty())
-        WorkflowService::instance().execute_workflow(wf);
-    else
-        WorkflowService::instance().execute_from_node(wf, from_node_id);
+    QHash<QString, QString> research_roots;
+    for (const auto& nd : will_run.nodes) {
+        if (!nd.disabled && nd.type == QLatin1String("agent.workbench_research"))
+            research_roots.insert(nd.id, nd.parameters.value(QStringLiteral("research_root")).toString());
+    }
+    WorkflowService::instance().execute_confirmed_workflow(wf, from_node_id, research_roots);
 }
 
 bool NodeEditorScreen::validate_before_run(const WorkflowDef& wf) {
@@ -934,8 +940,13 @@ bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action,
     const auto rows = WorkflowService::live_action_rows(wf, live_mode_);
     QStringList money_rows;
     QStringList other_rows;
-    for (const auto& r : rows)
-        (r.moves_money ? money_rows : other_rows) << r.text;
+    QStringList research_rows;
+    for (const auto& r : rows) {
+        if (r.launches_research)
+            research_rows << r.text;
+        else
+            (r.moves_money ? money_rows : other_rows) << r.text;
+    }
     if (rows.isEmpty())
         return true; // nothing acts for real — proceed silently
 
@@ -945,6 +956,34 @@ bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action,
             out << tr("  …and %n more", "", static_cast<int>(l.size()) - 15);
         return out.join(QLatin1Char('\n'));
     };
+
+    if (research_rows.size() > 15) {
+        QMessageBox::warning(this, tr("Run company research"),
+                             tr("This workflow has more than 15 research steps. Split it into smaller workflows "
+                                "so every research step can be reviewed before execution."));
+        return false;
+    }
+    if (!research_rows.isEmpty()) {
+        QMessageBox box(this);
+        box.setIcon(QMessageBox::Information);
+        box.setTextFormat(Qt::PlainText);
+        box.setWindowTitle(tr("Run company research"));
+        box.setText(tr("Start research automatically after evidence collection?"));
+        box.setInformativeText(
+            tr("This run uses your signed-in Codex account and its usage allowance. "
+               "It runs in Analysis mode with Fincept tools off and saves a separate report. "
+               "This approval applies only to the research nodes listed below for this execution. "
+               "Existing tool permissions stay unchanged.\n\n%1")
+                .arg(cap(research_rows)));
+        auto* proceed = box.addButton(tr("Collect and research"), QMessageBox::AcceptRole);
+        box.addButton(QMessageBox::Cancel);
+        box.setDefaultButton(QMessageBox::Cancel);
+        box.exec();
+        if (box.clickedButton() != proceed)
+            return false;
+        if (money_rows.isEmpty() && other_rows.isEmpty())
+            return true;
+    }
 
     bool go = true;
     if (!money_rows.isEmpty()) {

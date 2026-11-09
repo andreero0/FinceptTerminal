@@ -128,3 +128,8 @@ fincept_add_test(tst_indicator_engine
     "${PROJECT_SOURCE_DIR}/src/algo_engine/IndicatorEngine.cpp")
 
 message(STATUS "Fincept tests: tst_broker_modify_fields, tst_result, tst_order_validator, tst_indicator_engine")
+
+# Research package validation and lifecycle; no provider or service process.
+fincept_add_test(tst_workbench_research
+    tst_workbench_research.cpp
+    "${PROJECT_SOURCE_DIR}/src/services/workflow/WorkbenchResearchPolicy.cpp")

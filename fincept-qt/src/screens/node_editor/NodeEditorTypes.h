@@ -127,6 +127,10 @@ struct NodeExecutionResult {
     QJsonValue output;
     QString error;
     int duration_ms = 0;
+    // Transient native report provenance. Never serialized or read from node output.
+    QString trusted_research_root;
+    QString trusted_research_analysis_dir;
+    QString trusted_research_report_path;
 };
 
 struct WorkflowExecutionResult {

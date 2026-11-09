@@ -272,6 +272,7 @@ void collect_rows(const WorkflowDef& wf, bool live_mode, const QString& via, int
         const QString label = nd.name.isEmpty() ? nd.type : nd.name;
         QString detail;
         bool money = false;
+        bool research = false;
 
         if (WorkflowExecutor::is_moded_order_type(nd.type) || WorkflowExecutor::is_live_only_order_type(nd.type)) {
             if (!live_mode)
@@ -283,6 +284,13 @@ void collect_rows(const WorkflowDef& wf, bool live_mode, const QString& via, int
                      QStringLiteral("  → %1 · %2")
                          .arg(broker, account_note(broker, nd.parameters.value(QStringLiteral("account_id")).toString()));
             money = true;
+        } else if (nd.type == QLatin1String("agent.workbench_research")) {
+            if (depth != 0)
+                continue; // nested research is not granted by the local Execute action
+            research = true;
+            detail = QStringLiteral("  %1").arg(
+                WorkflowService::tr("Codex Analysis using the signed-in account; Fincept tools off; evidence root: %1")
+                    .arg(nd.parameters.value(QStringLiteral("research_root")).toString()));
         } else if (nd.type == QLatin1String("mcp.tool_call")) {
             const QString tool = nd.parameters.value(QStringLiteral("tool")).toString().trimmed();
             if (WorkflowExecutor::mcp_tool_moves_money(tool)) {
@@ -315,7 +323,7 @@ void collect_rows(const WorkflowDef& wf, bool live_mode, const QString& via, int
         QString text = QStringLiteral("  • %1  [%2]").arg(label, nd.type) + detail;
         if (!via.isEmpty())
             text += QStringLiteral("   ") + WorkflowService::tr("(in sub-workflow: %1)").arg(via);
-        rows.append({nd.id, text, money});
+        rows.append({nd.id, text, money, research});
     }
 }
 
@@ -489,6 +497,7 @@ WorkflowExecutor* WorkflowService::make_executor() {
     connect(ex, &WorkflowExecutor::execution_started, this, &WorkflowService::execution_started);
     connect(ex, &WorkflowExecutor::node_started, this, &WorkflowService::node_execution_started);
     connect(ex, &WorkflowExecutor::node_completed, this, &WorkflowService::node_execution_completed);
+    connect(ex, &WorkflowExecutor::node_progress, this, &WorkflowService::node_execution_progress);
     connect(ex, &WorkflowExecutor::execution_finished, this, [this, ex](const WorkflowExecutionResult& result) {
         emit execution_finished(result);
         // Retire only THIS run's executor — a newer one may already be current.
@@ -507,6 +516,17 @@ void WorkflowService::execute_workflow(const WorkflowDef& wf) {
 void WorkflowService::execute_from_node(const WorkflowDef& wf, const QString& start_node_id) {
     if (auto* ex = make_executor())
         ex->execute_from(wf, start_node_id);
+}
+
+void WorkflowService::execute_confirmed_workflow(const WorkflowDef& wf, const QString& start_node_id,
+                                                  const QHash<QString, QString>& granted_roots) {
+    if (auto* ex = make_executor()) {
+        ex->set_research_grants(granted_roots);
+        if (start_node_id.isEmpty())
+            ex->execute(wf);
+        else
+            ex->execute_from(wf, start_node_id);
+    }
 }
 
 void WorkflowService::stop_execution() {

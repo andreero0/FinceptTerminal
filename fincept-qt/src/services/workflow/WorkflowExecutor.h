@@ -1,6 +1,7 @@
 #pragma once
 
 #include "screens/node_editor/NodeEditorTypes.h"
+#include "services/workflow/WorkbenchResearchPolicy.h"
 
 #include <QHash>
 #include <QObject>
@@ -78,10 +79,19 @@ class WorkflowExecutor : public QObject {
   signals:
     void execution_started(const QString& workflow_id);
     void node_started(const QString& node_id);
+    void node_progress(const QString& node_id, const QString& message);
+    void research_cancel_requested();
     void node_completed(const QString& node_id, const NodeExecutionResult& result);
     void execution_finished(const WorkflowExecutionResult& result);
 
   private:
+    friend class WorkflowService;
+    // Only the confirmed, visible Node Editor execution path can supply this
+    // in-memory grant. Public/headless execution and serialized data cannot.
+    void set_research_grants(const QHash<QString, QString>& roots) { pending_research_grants_ = roots; }
+    QHash<QString, QString> pending_research_grants_;
+    QHash<QString, QString> research_grants_;
+
     /// Shared set-up of execute()/execute_from(): reset state, resolve the run's
     /// mode / parent, build the graph and reject cycles. Returns false when the
     /// run already finished (cycle, nesting too deep).
@@ -129,7 +139,7 @@ class WorkflowExecutor : public QObject {
 
     /// Called when a node finishes execution.
     void on_node_done(const QString& node_id, bool success, const QJsonValue& output, const QString& error,
-                      int duration_ms = 0);
+                      int duration_ms = 0, const research::ReportBinding& report_binding = {});
 
     /// Collect input data for a node from its upstream nodes' outputs.
     QVector<QJsonValue> collect_inputs(const QString& node_id) const;

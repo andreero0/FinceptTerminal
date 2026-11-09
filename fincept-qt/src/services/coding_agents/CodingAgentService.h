@@ -131,6 +131,9 @@ class CodingAgentService : public QObject {
     void run_updated(const QString& run_id);
     void run_event(const QString& run_id, const fincept::services::coding_agents::AgentEvent& event);
     void run_finished(const QString& run_id);
+    // Delivered on the GUI thread only after RESULT persistence completed.
+    // An empty error acknowledges the exact saved path; run_finished alone does not.
+    void result_file_written(const QString& run_id, const QString& path, const QString& error);
     void runs_reset();
     void schedules_changed();
     void cli_status_changed();

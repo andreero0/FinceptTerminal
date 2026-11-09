@@ -21,6 +21,7 @@
 #include <QGuiApplication>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QThread>
 #include <QThreadPool>
 #include <QTimer>
@@ -97,8 +98,8 @@ QString status_label(RunStatus status) {
 /// Write `text` to <folder>/<base>.md. A same-named file the workbench did not
 /// create (no marker line) is never touched: the write is diverted to
 /// <base>-<short_id>.md instead. Runs on the writer thread.
-void write_workspace_md(const QString& folder, const QString& base, const QString& short_id, const QString& text,
-                        bool append) {
+QPair<QString, QString> write_workspace_md(const QString& folder, const QString& base, const QString& short_id,
+                                         const QString& text, bool append) {
     QString path = folder + QLatin1Char('/') + base + QStringLiteral(".md");
     if (QFileInfo::exists(path)) {
         bool ours = false;
@@ -108,17 +109,27 @@ void write_workspace_md(const QString& folder, const QString& base, const QStrin
         if (!ours)
             path = folder + QLatin1Char('/') + base + QLatin1Char('-') + short_id + QStringLiteral(".md");
     }
-    QFile f(path);
-    const bool do_append = append && f.exists();
-    if (!f.open(do_append ? (QIODevice::WriteOnly | QIODevice::Append) : (QIODevice::WriteOnly | QIODevice::Truncate))) {
-        LOG_WARN(kCodingAgentSvcTag, QStringLiteral("Cannot write %1: %2").arg(path, f.errorString()));
-        return;
-    }
+    const bool do_append = append && QFileInfo::exists(path);
     QByteArray out;
     if (!do_append)
         out += QByteArray(kWorkspaceMarker) + '\n';
     out += text.toUtf8();
-    f.write(out);
+    QString error;
+    if (do_append) {
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly | QIODevice::Append) || file.write(out) != out.size() || !file.flush())
+            error = file.errorString();
+    } else {
+        QSaveFile file(path);
+        if (!file.open(QIODevice::WriteOnly) || file.write(out) != out.size() || !file.commit())
+            error = file.errorString();
+    }
+    if (!error.isEmpty()) {
+        const QString message = QStringLiteral("Cannot save %1: %2").arg(path, error);
+        LOG_WARN(kCodingAgentSvcTag, message);
+        return {{}, message};
+    }
+    return {path, {}};
 }
 
 } // namespace coding_agent_service_detail
@@ -713,8 +724,13 @@ void CodingAgentService::write_prompt_file(const CodingAgentRun& run) {
 }
 
 void CodingAgentService::write_result_file(const CodingAgentRun& run) {
-    if (run.final_text.trimmed().isEmpty())
+    if (run.final_text.trimmed().isEmpty()) {
+        const QString id = run.id;
+        QMetaObject::invokeMethod(this, [this, id]() {
+            emit result_file_written(id, {}, QStringLiteral("Research completed without a final report to save."));
+        }, Qt::QueuedConnection);
         return;
+    }
     QString root_id = run.id;
     const CodingAgentRun* cursor = &run;
     for (int guard = 0; guard < 64 && cursor && !cursor->parent_run_id.isEmpty(); ++guard) {
@@ -733,8 +749,16 @@ void CodingAgentService::write_result_file(const CodingAgentRun& run) {
                         .arg(fmt_local(run.finished_at_ms), run.id.left(8), run.final_text)
                   : QStringLiteral("# %1\n\n_%2_\n\n%3\n").arg(run.title, meta, run.final_text);
     const QString folder = run.workdir;
-    submit_write([folder, short_id, text, follow_up]() {
-        write_workspace_md(folder, QStringLiteral("RESULT"), short_id, text, follow_up);
+    const QString id = run.id;
+    QPointer<CodingAgentService> self(this);
+    submit_write([self, id, folder, short_id, text, follow_up]() {
+        const auto result = write_workspace_md(folder, QStringLiteral("RESULT"), short_id, text, follow_up);
+        if (self) {
+            QMetaObject::invokeMethod(self, [self, id, result]() {
+                if (self)
+                    emit self->result_file_written(id, result.first, result.second);
+            }, Qt::QueuedConnection);
+        }
     });
 }
 

@@ -3,11 +3,14 @@
 #include "core/result/Result.h"
 #include "screens/node_editor/NodeEditorTypes.h"
 
+#include <QHash>
 #include <QObject>
 #include <QStringList>
 #include <QVector>
 
 namespace fincept::workflow {
+
+class NodeEditorScreen;
 
 /// Singleton service managing workflow persistence, validation and execution.
 class WorkflowService : public QObject {
@@ -37,6 +40,7 @@ class WorkflowService : public QObject {
         QString node_id;
         QString text;
         bool moves_money = false;
+        bool launches_research = false;
     };
     static QVector<ActionRow> live_action_rows(const WorkflowDef& wf, bool live_mode);
 
@@ -69,9 +73,15 @@ class WorkflowService : public QObject {
     void execution_started(const QString& workflow_id);
     void node_execution_started(const QString& node_id);
     void node_execution_completed(const QString& node_id, const NodeExecutionResult& result);
+    void node_execution_progress(const QString& node_id, const QString& message);
     void execution_finished(const WorkflowExecutionResult& result);
 
   private:
+    friend class NodeEditorScreen;
+    // Only the native editor can issue this transient, per-execution grant after
+    // displaying the literal research roots. Public/MCP/scheduled paths never set it.
+    void execute_confirmed_workflow(const WorkflowDef& wf, const QString& start_node_id,
+                                    const QHash<QString, QString>& granted_roots);
     WorkflowService();
     /// Create the executor for a new run and wire its signals. Returns nullptr
     /// (and logs) while a previous run is still active.

@@ -33,6 +33,26 @@ static QString json_to_context(const QJsonValue& v) {
 
 void register_agent_nodes(NodeRegistry& registry) {
 
+    // Launch is deliberately owned by WorkflowExecutor, where an ephemeral
+    // confirmation grant is available. Direct registry execution always denies.
+    registry.register_type({
+        .type_id = "agent.workbench_research",
+        .display_name = "Workbench Research",
+        .category = "Agents",
+        .description = "Research a validated company evidence package using Codex Analysis; save the report",
+        .icon_text = "WR",
+        .accent_color = "#7c3aed",
+        .version = 1,
+        .inputs = {{"input_0", "Collection Result", PortDirection::Input, ConnectionType::Main}},
+        .outputs = {{"output_main", "Saved Research Report", PortDirection::Output, ConnectionType::Main}},
+        .parameters = {{"research_root", "Research Root", "string", "", {},
+                        "Explicit absolute company-research-runs folder shown at execution confirmation", true}},
+        .execute = [](const QJsonObject&, const QVector<QJsonValue>&,
+                      std::function<void(bool, QJsonValue, QString)> cb) {
+            cb(false, {}, "Workbench Research can only run after confirmation in the visible Node Editor.");
+        },
+    });
+
     // ── Single unified AI Agent node ───────────────────────────────
     // Parameters are populated dynamically at property-panel render time.
     // The node stores agent_id + llm_profile_id; at execute time it:
