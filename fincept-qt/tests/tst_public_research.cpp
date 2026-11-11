@@ -54,6 +54,7 @@ class TstPublicResearch : public QObject {
     Q_OBJECT
   private slots:
     void profile_requires_explicit_analysis_only_consent();
+    void scoped_fincept_profile_preserves_public_services();
     void wrapper_validation_reports_the_missing_service();
     void wrapper_validation_rejects_a_directory();
     void wrapper_validation_rejects_non_executable_files();
@@ -74,6 +75,26 @@ void TstPublicResearch::profile_requires_explicit_analysis_only_consent() {
     QVERIFY(!ca::validate_research_profile("public-research-v1", ca::RunMode::WorkspaceEdits, false).isEmpty());
     QVERIFY(!ca::validate_research_profile("public-research-v1", ca::RunMode::Analysis, true).isEmpty());
     QVERIFY(!ca::validate_research_profile("public-research-v1", ca::RunMode::WorkspaceEdits, true).isEmpty());
+}
+
+void TstPublicResearch::scoped_fincept_profile_preserves_public_services() {
+    QVERIFY(ca::validate_research_profile("public-research-v2", ca::RunMode::Analysis, true).isEmpty());
+    QVERIFY(!ca::validate_research_profile("public-research-v2", ca::RunMode::Analysis, false).isEmpty());
+    QVERIFY(!ca::validate_research_profile("public-research-v2", ca::RunMode::WorkspaceEdits, true).isEmpty());
+    const auto allowed = ca::claude_public_research_allowed_tools(true);
+    QVERIFY(allowed.contains("mcp__research_exa__web_fetch_exa"));
+    QVERIFY(allowed.contains("mcp__research_fincept__tool_invoke"));
+    QVERIFY(allowed.contains("mcp__research_fincept__valuation_cashflows"));
+    QVERIFY(!allowed.contains("mcp__research_fincept__*"));
+    QVERIFY(!allowed.contains("mcp__research_fincept__get_portfolio"));
+    const auto server = ca::claude_fincept_research_server("/safe/python", "/safe/bridge.py", "http://127.0.0.1:41720/mcp");
+    QCOMPARE(server.value("command").toString(), QString("/safe/python"));
+    QCOMPARE(server.value("args").toArray().size(), 3);
+    QVERIFY(!server.contains("env")); // token inherited, never embedded in config
+    const auto overrides = override_values(ca::codex_fincept_research_overrides("/safe/python", "/safe/bridge.py", "http://127.0.0.1:41720/mcp"));
+    QCOMPARE(quoted_value(overrides.value("mcp_servers.research_fincept.env_vars")).toArray(), QJsonArray{"FINCEPT_MCP_TOKEN"});
+    QCOMPARE(quoted_value(overrides.value("mcp_servers.research_fincept.enabled_tools")).toArray(), QJsonArray::fromStringList(ca::fincept_research_tools()));
+    QVERIFY(!ca::codex_mcp_names(metadata(QJsonArray{::server("research_fincept")})).has_value());
 }
 
 void TstPublicResearch::wrapper_validation_reports_the_missing_service() {

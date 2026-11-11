@@ -294,7 +294,7 @@ void collect_rows(const WorkflowDef& wf, bool live_mode, const QString& via, int
                                                                       : QStringLiteral("Codex");
             detail = QStringLiteral("  %1").arg(
                 WorkflowService::tr("%1 Analysis using the signed-in account; Exa, You.com and Bright Data public research "
-                                    "tools only (You.com paid research/finance tier: deep); Fincept tools off; evidence root: %2")
+                                    "tools plus scoped public Fincept data (You.com paid research/finance tier: deep); evidence root: %2")
                     .arg(account, nd.parameters.value(QStringLiteral("research_root")).toString()));
         } else if (nd.type == QLatin1String("mcp.tool_call")) {
             const QString tool = nd.parameters.value(QStringLiteral("tool")).toString().trimmed();

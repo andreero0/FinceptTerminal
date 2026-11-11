@@ -93,7 +93,7 @@ with tempfile.TemporaryDirectory(prefix='dynamic-package-check-',dir=HERE) as te
     assert hashes(Path(mu['package_dir']))==mu_files
     assert all((root/name).read_bytes()==content for name,content in guards.items())
     assert first_binding['ticker']=='MU', 'A retained binding switched with the current pointer'
-    cli=subprocess.run([sys.executable,str(root/'bind_current_research.py')],capture_output=True,text=True,check=False)
+    cli=subprocess.run([sys.executable,str(root/module.BINDER_NAME)],capture_output=True,text=True,check=False)
     assert cli.returncode==0,cli.stderr
     assert json.loads(cli.stdout)['ticker']=='ENB'
     checks.append({'check':'MU to ENB switching, context, CLI binder and prior-file preservation','prompt_chars':{'MU':mu['prompt_chars'],'ENB':enb['prompt_chars']}})

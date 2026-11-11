@@ -337,31 +337,10 @@ class SECDataWrapper:
 
     # FILING CONTENT ENDPOINTS
 
-    def get_filing_content(self, filing_url: str) -> Dict[str, Any]:
-        """Get content of a specific SEC filing"""
-        try:
-            if not filing_url:
-                return {"error": SECError("filing_content", "Filing URL is required").to_dict()}
-
-            # Validate URL format
-            if "/data/" not in filing_url:
-                return {"error": SECError("filing_content", "Invalid SEC filing URL format").to_dict()}
-
-            # This would download and parse the filing content
-            # For now, return basic filing info
-
-            return {
-                "success": True,
-                "data": {
-                    "url": filing_url,
-                    "content_type": "text/html",
-                    "note": "Filing content download would be implemented here"
-                },
-                "parameters": {"filing_url": filing_url}
-            }
-
-        except Exception as e:
-            return {"error": SECError("filing_content", str(e)).to_dict()}
+    def get_filing_content(self, filing_url: str, offset: int = 0, limit: int = 100000) -> Dict[str, Any]:
+        """Download a bounded page of real filing text with hashes and completeness metadata."""
+        from sec_filing_content import fetch_filing_content
+        return fetch_filing_content(filing_url, offset, limit, session=self.session)
 
     def parse_filing_html(self, html_content: str) -> Dict[str, Any]:
         """Parse HTML content from SEC filing"""
@@ -1039,7 +1018,7 @@ def main():
                 "company_filings [symbol] [cik] [form_type] [start_date] [end_date] [limit]",
                 "cik_map [symbol]",
                 "symbol_map [cik]",
-                "filing_content [filing_url]",
+                "filing_content <filing_url> [offset=0] [limit=100000]",
                 "parse_filing_html [html_content]",
                 "insider_trading [symbol] [cik] [start_date] [end_date] [limit]",
                 "institutional_ownership [symbol] [cik] [start_date] [end_date] [limit]",
@@ -1077,7 +1056,8 @@ def main():
 
         elif command == "filing_content":
             filing_url = sys.argv[2] if len(sys.argv) > 2 else None
-            result = wrapper.get_filing_content(filing_url)
+            result = wrapper.get_filing_content(filing_url, int(sys.argv[3]) if len(sys.argv) > 3 else 0,
+                                                int(sys.argv[4]) if len(sys.argv) > 4 else 100000)
 
         elif command == "parse_filing_html":
             # Note: This would require proper HTML content as input

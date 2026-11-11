@@ -68,7 +68,7 @@ struct CodingAgentRun {
     QString workdir;
     bool workdir_auto = true; // created by the terminal under agent-workspace/
     bool use_fincept_tools = true;
-    QString research_tool_profile; // empty or public-research-v1; never inferred from prompt text
+    QString research_tool_profile; // empty, public-research-v1 or public-research-v2; never inferred from prompt text
     double max_budget_usd = 0.0; // Claude only; 0 = no cap
     RunStatus status = RunStatus::Queued;
     qint64 created_at_ms = 0;
@@ -94,7 +94,7 @@ struct RunRequest {
     RunMode mode = RunMode::Analysis;
     QString workdir; // empty = auto folder under agent-workspace/
     bool use_fincept_tools = true;
-    QString research_tool_profile; // empty or public-research-v1; never inferred from prompt text
+    QString research_tool_profile; // empty, public-research-v1 or public-research-v2; never inferred from prompt text
     double max_budget_usd = 0.0;
     QString title; // empty = derived from the prompt
     QString schedule_id;

@@ -364,26 +364,27 @@ def resolve_cik(query: str) -> Dict[str, Any]:
 
 
 def get_filing_text(ticker_or_cik: str, form: str = "10-K") -> Dict[str, Any]:
-    """Fetch full text of the latest filing of a given form type for a company."""
+    """Real filing body, bounded to 100k characters with explicit pagination metadata.
+
+    Uses official SEC submissions and archive HTTP directly. The old attachment
+    object representation was not filing text and could silently pass as success.
+    Use data_sec filing_content(URL, offset, limit) for subsequent pages.
+    """
     try:
-        check_edgar_available()
-        company = Company(ticker_or_cik)
-        filings = company.get_filings(form=form)
-        if not filings:
-            return {"error": EdgarError("get_filing_text", f"No {form} filings found").to_dict()}
-        latest = filings[0]
-        doc = latest.document
-        text = doc.text if hasattr(doc, 'text') else str(doc)
-        return {
-            "success": True,
-            "form": form,
-            "filed": str(latest.filed),
-            "accession_number": str(latest.accession_no),
-            "text": text[:100000],
-            "length": len(text)
-        }
-    except Exception as e:
-        return {"error": EdgarError("get_filing_text", str(e), traceback.format_exc()).to_dict()}
+        import sys
+        from pathlib import Path
+        scripts_dir = str(Path(__file__).resolve().parents[2])
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        from sec_filing_content import latest_filing_url, fetch_filing_content
+        filing = latest_filing_url(ticker_or_cik, form)
+        result = fetch_filing_content(filing["url"])
+        if not result.get("success"):
+            return result
+        body = result["data"]
+        return {"success": True, **filing, **body, "length": body["total_characters"]}
+    except Exception as exc:
+        return {"success": False, "error": EdgarError("get_filing_text", str(exc)).to_dict()}
 
 
 def search_filings(ticker_or_cik: str, form: str = "8-K", months_back: int = 12) -> Dict[str, Any]:

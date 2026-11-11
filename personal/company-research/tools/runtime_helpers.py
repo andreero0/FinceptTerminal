@@ -135,11 +135,18 @@ def source_envelope(value, source_id, name, tool, requested_sections=None):
                 unusable.append(label)
             if not isinstance(section, dict) or not text or section.get("error") or label in unusable:
                 missing.append(label)
-    status = "error" if hard_error else "empty" if payload in (None, {}, [], "") else "partial" if errors or missing else "returned"
+    def substantive(value):
+        if value is None or isinstance(value,bool):return False
+        if isinstance(value,(int,float)):return math.isfinite(value)
+        if isinstance(value,str):return value.strip().lower() not in {'','n/a','na','null','none','unknown'} and not re.search(r'would be implemented here|^\s*(Section|SectionNode|Attachment)\s*\(',value,re.I)
+        if isinstance(value,list):return any(substantive(x) for x in value)
+        if isinstance(value,dict):return any(substantive(v) for k,v in value.items() if k not in {'symbol','ticker','timestamp','retrieved_at','currency','financial_currency','source','provider','success','count'})
+        return False
+    status = "error" if hard_error else "empty" if not substantive(payload) else "partial" if errors or missing else "returned"
     if requested_sections and len(unusable)==len(requested_sections):
         status="unusable"
     return {"record_kind": "source", "source_id": source_id, "name": name, "tool": tool,
-            "retrieved_at": utc_now(), "status": status, "error": [str(e)[:600] for e in errors[:6]],
+            "retrieved_at": utc_now(), "status": status, "availability": "success" if status=="returned" else status, "usable": status in {"returned","partial"}, "error": [str(e)[:600] for e in errors[:6]],
             "requested_sections_missing_or_empty": missing, "unusable_section_objects":unusable, **stored,
             "response":source_id+" · "+name+": "+status+". Returned evidence saved locally ("+str(stored["raw_bytes"])+" bytes)."}
 

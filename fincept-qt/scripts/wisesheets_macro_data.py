@@ -6,6 +6,7 @@ import sys
 import re
 import json
 import html
+import math
 import requests
 from typing import Any, List, Dict
 
@@ -128,9 +129,21 @@ def get_gdp_historical(start_year: int = None, end_year: int = None) -> Any:
 def get_inflation_historical(start_year: int = None, end_year: int = None) -> Any:
     rows = _fred("CPIAUCSL")
     if isinstance(rows, list):
-        for i, r in enumerate(rows):
-            if i >= 12:
-                r["yoy_pct"] = round((r["value"] / rows[i - 12]["value"] - 1) * 100, 2)
+        by_month = {r["date"][:7]: r for r in rows}
+        for r in rows:
+            prior_month = f"{int(r['date'][:4]) - 1:04d}-{r['date'][5:7]}"
+            prior = by_month.get(prior_month)
+            r["prior_year_month"] = prior_month
+            r["prior_year_value"] = prior["value"] if prior else None
+            if not math.isfinite(r["value"]):
+                r["yoy_pct"] = None
+                r["yoy_status"] = "unavailable_invalid_current_value"
+            elif prior is not None and math.isfinite(prior["value"]) and prior["value"] > 0:
+                r["yoy_pct"] = round((r["value"] / prior["value"] - 1) * 100, 2)
+                r["yoy_status"] = "calculated_same_calendar_month"
+            else:
+                r["yoy_pct"] = None
+                r["yoy_status"] = "unavailable_missing_prior_year_month" if prior is None else "unavailable_invalid_prior_year_value"
         rows = [r for r in rows if _in_range(r["date"], start_year, end_year)]
     return _wrap("US CPI, all urban consumers (CPIAUCSL)", "index 1982-84=100", "FRED", rows)
 

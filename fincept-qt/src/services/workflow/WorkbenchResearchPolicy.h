@@ -11,7 +11,7 @@ namespace fincept::workflow::research {
 
 inline constexpr const char* kNodeType = "agent.workbench_research";
 inline constexpr const char* kClaudeResearchModel = "claude-opus-5-5";
-inline constexpr const char* kResearchToolProfile = "public-research-v1";
+inline constexpr const char* kResearchToolProfile = "public-research-v2";
 // Only local, literal node settings choose the account. Collection/source JSON
 // cannot grant execution or change the fixed read-only research profile.
 std::optional<services::coding_agents::AgentKind> configured_agent(const QJsonObject& parameters);

@@ -11,6 +11,11 @@
 
 namespace fincept::services::coding_agents {
 inline constexpr const char* kPublicResearchProfile = "public-research-v1";
+inline constexpr const char* kFinceptResearchProfile = "public-research-v2";
+inline constexpr const char* kResearchFinceptServer = "research_fincept";
+inline QStringList fincept_research_tools() {
+    return {"tool_list", "tool_describe", "tool_invoke", "job_status", "job_result", "result_fetch", "valuation_cashflows"};
+}
 struct PublicResearchServer {
     QString name, wrapper;
     QStringList tools;
@@ -31,10 +36,10 @@ inline QString research_wrapper(const QString& home, const PublicResearchServer&
     return QDir(home).filePath(QStringLiteral(".local/bin/") + server.wrapper);
 }
 inline QString validate_research_profile(const QString& profile, RunMode mode, bool fincept_tools) {
-    if (profile != QLatin1String(kPublicResearchProfile))
+    if (profile != QLatin1String(kPublicResearchProfile) && profile != QLatin1String(kFinceptResearchProfile))
         return QStringLiteral("Unknown public research tool profile.");
-    if (mode != RunMode::Analysis || fincept_tools)
-        return QStringLiteral("Public research requires Analysis mode with Fincept terminal tools off.");
+    if (mode != RunMode::Analysis || fincept_tools != (profile == QLatin1String(kFinceptResearchProfile)))
+        return QStringLiteral("Public research requires Analysis mode and the matching scoped Fincept tool setting.");
     return {};
 }
 inline QString validate_research_wrappers(const QString& home) {
@@ -54,11 +59,14 @@ inline QJsonObject claude_public_research_servers(const QString& home) {
                                               {QStringLiteral("args"), QJsonArray{}}});
     return result;
 }
-inline QStringList claude_public_research_allowed_tools() {
+inline QStringList claude_public_research_allowed_tools(bool fincept = false) {
     QStringList result;
     for (const auto& server : public_research_servers())
         for (const auto& tool : server.tools)
             result << QStringLiteral("mcp__%1__%2").arg(server.name, tool);
+    if (fincept)
+        for (const auto& tool : fincept_research_tools())
+            result << QStringLiteral("mcp__research_fincept__%1").arg(tool);
     return result;
 }
 // JSON string/array escaping is also valid TOML basic-string/array syntax here.
@@ -80,7 +88,8 @@ inline std::optional<CodexResearchMcpList> codex_mcp_names(const QByteArray& jso
     static const QRegularExpression safe(QStringLiteral("\\A[A-Za-z0-9_-]+\\z"));
     for (const auto& item : doc.array()) {
         const auto name = item.toObject().value(QStringLiteral("name"));
-        if (!name.isString() || !safe.match(name.toString()).hasMatch()) return std::nullopt;
+        if (!name.isString() || !safe.match(name.toString()).hasMatch() ||
+            name.toString() == QLatin1String(kResearchFinceptServer)) return std::nullopt;
         for (const auto& reserved : public_research_servers())
             if (name.toString() == reserved.name) return std::nullopt;
         const auto transport = item.toObject().value(QStringLiteral("transport")).toObject()
@@ -119,5 +128,20 @@ inline QStringList codex_public_research_overrides(const QString& home, const Co
         add(key + QStringLiteral("tool_timeout_sec=120"));
     }
     return result;
+}
+inline QJsonObject claude_fincept_research_server(const QString& python, const QString& bridge, const QString& url) {
+    return {{"type", "stdio"}, {"command", python}, {"args", QJsonArray{bridge, "--url", url}}};
+}
+inline QStringList codex_fincept_research_overrides(const QString& python, const QString& bridge, const QString& url) {
+    QStringList out;
+    const auto add = [&out](const QString& value) { out << "-c" << "mcp_servers.research_fincept." + value; };
+    add("command=" + research_toml_string(python));
+    add("args=" + research_toml_strings({bridge, "--url", url}));
+    add("env_vars=[\"FINCEPT_MCP_TOKEN\"]");
+    add("enabled=true");
+    add("enabled_tools=" + research_toml_strings(fincept_research_tools()));
+    add("startup_timeout_sec=60");
+    add("tool_timeout_sec=150");
+    return out;
 }
 } // namespace fincept::services::coding_agents

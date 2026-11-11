@@ -2,15 +2,13 @@ COMPANY RESEARCH — AUTOMATIC RESEARCH FROM NODES
 
 CURRENT STATUS — 11 NOVEMBER 2026
 
-The installed 9 November build runs Codex research automatically and includes the targeted Qt accessibility crash repair. An Enbridge run completed on 9 November; the expanded macro/micro/event instructions produced an ANT/Anthropic report on 10 November. Those completed reports establish the earlier automatic path, not the new agent/tool configuration.
-
-The v8 workflow and instructions now specify selectable Codex/Claude Code and approved Exa, You.com/YDC and Bright Data research. The matching native app update has passed 128 native tests and live Claude/Codex checks using all three services, and is ready for installation. It has not been installed. Use the v8 workflow after that update is installed. Earlier saved workflows and reports remain separate. Full v8 Nodes-to-report verification remains pending installation and app unlock.
+The v9 update is built and tested, pending installation approval and a fresh ANT report. It adds relevant public Fincept data to Exa, You.com Finance and Bright Data; repairs full SEC filing retrieval, company-name news and CPI comparisons; and requires independently reproducible valuation calculations. Prior reports remain preserved.
 
 HOW TO RUN THE UPDATED WORKFLOW
 
-1. Open Nodes and the v8 Company Research — Automatic workflow.
+1. Open Nodes and the v9 Company Research — Automatic workflow.
 2. Select ENTER TICKER HERE. Change Value to the company's ticker.
-3. On the final Research company and save report node, use Research Agent to choose codex or claude (Claude Code). Codex is the export's default. The selection uses that agent's existing signed-in CLI account.
+3. On the final Research company and save report node, use Research Agent to choose codex or claude (Claude Code). Claude is the export's default. The selection uses that agent's existing signed-in CLI account.
 4. Save, then Execute. Read the confirmation's selected agent and research tools, then choose Collect and research.
 5. Leave the workflow running. It collects evidence, starts the selected agent automatically and waits for the finished report to save.
 6. When the final research step succeeds, choose VIEW RESEARCH REPORT in the Run Log. Scroll down using the far-right scrollbar if the log is below the window; scroll inside the log to reach its last entry.
@@ -21,7 +19,7 @@ After choosing an agent, the ticker is the only input you normally change. The w
 
 WHICH RESEARCH SERVICES DO WHAT?
 
-Exa discovers relevant filings, company pages, industry evidence and reporting. You.com/YDC Finance produces cited financial research covering statements, valuation, markets and macroeconomics. Exa/YDC page retrieval and Bright Data extraction help read original public documents. The agent must check important claims against those original sources; a generated financial report is not proof by itself.
+Fincept supplies verified issuer identity, full annual or registration filings, available statements/financial facts, company news, rates/inflation and applicable market/peer data. Empty provider responses are marked empty; unsupported resources remain visible as gaps. Exa discovers relevant filings, company pages, industry evidence and reporting. You.com/YDC Finance produces cited financial research covering statements, valuation, markets and macroeconomics. Exa/YDC page retrieval and Bright Data extraction help read original public documents. The agent must check important claims against those original sources; a generated financial report is not proof by itself.
 
 The brief prefers these services over ordinary web search. If a service is unavailable or lacks coverage, the report must say so and identify the fallback. It should include a tools-used ledger showing what actually ran, for what purpose, and whether it succeeded. Configured does not mean used, and used does not mean every claim was verified.
 
@@ -47,7 +45,7 @@ Long-term business and valuation judgments stay separate from short-term entry, 
 
 OTHER AGENTS
 
-The report instructions are provider-neutral. A different agent can use the dated WORKBENCH-PROMPT.txt with its matching evidence package, or the manual WORKBENCH-LAUNCHER-v2.txt and its read-only verifier to bind the current completed collection. It must have the approved public research tools and respect the same identity, source, tier and output rules. Old launcher files are preserved for old manual sessions; use v2 for the new research policy.
+The report instructions are provider-neutral. A different agent can use the dated WORKBENCH-PROMPT.txt with its matching evidence package, or the manual WORKBENCH-LAUNCHER-v3.txt and its read-only verifier to bind the current completed collection. It must have the approved public research tools and respect the same identity, source, tier and output rules. Old launcher files are preserved for old manual sessions; use v3 for the new research policy.
 
 Automatic execution in Fincept currently has native adapters for Codex and Claude Code. Another CLI needs an adapter that handles its authentication, scoped tools, output parsing, completion, cancellation and saved-report acknowledgement. Merely installing an agent or giving it the prompt does not make Nodes able to run it. External agents should return their report to you and must not claim Fincept saved it.
 
@@ -61,6 +59,8 @@ Each research execution gets its own analysis folder inside the dated evidence p
 
 COVERAGE LIMITS
 
-The collectors focus on US 10-K/10-Q filings. Amendments, missing sections, headline-only news and different filing regimes may need extra public research. Mixed currencies, financial periods or accounting definitions must be reconciled before ratios are trusted. The ANT run disclosed unavailable quote and financial/news collectors and withheld an intrinsic valuation and trade setup. Successful execution does not mean every source succeeded, a stock is a buy, or all crashes are fixed.
+Automatic collection requires an exact SEC issuer/document binding. It supports periodic filings and registration documents, including amendments and relevant foreign SEC forms; non-SEC-only listings need another identity adapter. A company that is not trading cannot have a genuine market-price history or technical trading setup. Full documents are bounded and any unreturned pages must be disclosed. Missing structured financials can be replaced by verified prospectus tables, not invented figures.
+
+The calculator checks arithmetic, timing, units and share basis. It does not prove forecasts are realistic. The report must distinguish gross margin from company-wide spending, operating cash flow from sustainable free cash flow, legal from economic/diluted shares, and current from future cash. Missing essential inputs mean withholding a fair-value claim. Successful execution does not mean every provider succeeded or the stock is a buy.
 
 Assumptions: the intended company is identified correctly and the selected CLI and research services are authenticated and available. A missing adapter, service failure, new disclosure, valuation input or portfolio constraint can change what the workflow can establish.

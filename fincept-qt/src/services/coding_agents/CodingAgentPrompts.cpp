@@ -42,10 +42,16 @@ QString build_agent_system_prompt(const SystemPromptContext& ctx) {
         p << QStringLiteral("TERMINAL DATA (MCP server `%1`)").arg(server);
         p << QStringLiteral("- The `%1` MCP server is the user's own running terminal. Its tools return LIVE data from "
                             "it: quotes and price history, fundamentals and financial statements, SEC filings, news, "
-                            "economic and macro series, portfolios, watchlists and more.")
+                            "economic and macro series.")
                  .arg(server);
+        if (ctx.public_research_tools)
+            p << QStringLiteral("- This run exposes only approved public research tools and an explicit-input valuation "
+                                "calculator. Private portfolio/account data and actions are excluded.");
+        else
+            p << QStringLiteral("- Other enabled terminal capabilities may include portfolio and account data; discover "
+                                "the available tools and use only those needed for this request.");
         p << QStringLiteral("- Discover tools first: call tool_list with a keyword (for example quote, history, filing, "
-                            "news, macro, portfolio) and tool_describe for a tool's parameters, then call the tool "
+                            "news, macro, financials) and tool_describe for a tool's parameters, then call the tool "
                             "directly or through tool_invoke.");
         p << QStringLiteral("- Slow tools return a job id instead of data: poll job_status, then collect the output with "
                             "job_result. Very large results return a result_id: page through it with result_fetch.");

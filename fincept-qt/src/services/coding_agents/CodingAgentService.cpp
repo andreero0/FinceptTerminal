@@ -728,7 +728,7 @@ void CodingAgentService::write_prompt_file(const CodingAgentRun& run) {
         text = QStringLiteral("\n## Follow-up · %1 (run %2)\n\n%3\n").arg(fmt_local(now_ms()), run.id.left(8), run.prompt);
     }
     if (!run.research_tool_profile.isEmpty())
-        text += QStringLiteral("\nResearch tools: Exa, You.com/YDC and Bright Data (%1).\n").arg(run.research_tool_profile);
+        text += QStringLiteral("\nResearch tools: approved public profile (%1); Fincept when enabled, plus Exa, You.com/YDC and Bright Data.\n").arg(run.research_tool_profile);
     const QString folder = run.workdir;
     submit_write([folder, short_id, text, follow_up]() {
         write_workspace_md(folder, QStringLiteral("PROMPT"), short_id, text, follow_up);

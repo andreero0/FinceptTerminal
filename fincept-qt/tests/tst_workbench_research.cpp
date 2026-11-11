@@ -353,8 +353,8 @@ void TstWorkbenchResearch::constructs_read_only_requests_from_trusted_selection(
     const auto request = research::make_run_request(result.package, directory, *approved_agent);
     QCOMPARE(request.agent, *approved_agent);
     QCOMPARE(request.mode, ca::RunMode::Analysis);
-    QVERIFY(!request.use_fincept_tools);
-    QCOMPARE(request.research_tool_profile, QStringLiteral("public-research-v1"));
+    QVERIFY(request.use_fincept_tools);
+    QCOMPARE(request.research_tool_profile, QStringLiteral("public-research-v2"));
     QCOMPARE(request.model, selected_agent == "claude" ? QStringLiteral("claude-opus-5-5") : QString());
     QCOMPARE(request.max_budget_usd, 0.0);
     QCOMPARE(request.origin, QStringLiteral("workflow_research"));

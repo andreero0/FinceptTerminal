@@ -3,6 +3,7 @@
 #include "services/workflow/WorkflowExecutor.h"
 #include "services/coding_agents/CodingAgentService.h"
 #include "services/coding_agents/PublicResearchTools.h"
+#include "mcp/server/McpHttpServer.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -48,6 +49,12 @@ class Operation final : public QObject {
             return;
         }
         error = validate_research_wrappers(QDir::homePath());
+        const auto& srv = mcp::McpHttpServer::instance();
+        const auto bridge_dir = QFileInfo(srv.bridge_script_path()).dir();
+        if (error.isEmpty() && (srv.python_for_bridge().isEmpty() ||
+            !QFileInfo::exists(bridge_dir.filePath("fincept_research_mcp.py")) ||
+            !QFileInfo::exists(bridge_dir.filePath("research_valuation.py"))))
+            error = "The installed scoped Fincept research bridge is incomplete. Install the tested update before collecting again.";
         if (!error.isEmpty()) {
             reported_ = true;
             state_.cancel();

@@ -974,7 +974,7 @@ bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action,
         box.setText(tr("Start research automatically after evidence collection?"));
         box.setInformativeText(
             tr("Each research step uses its selected signed-in agent and usage allowance. "
-               "It runs in Analysis mode with Fincept tools off and saves a separate report. "
+               "It runs in Analysis mode with scoped public Fincept research tools and saves a separate report. "
                "Approved public research calls use your existing Exa, You.com and Bright Data accounts. "
                "This approval applies only to the research nodes listed below for this execution. "
                "Your global tool settings stay unchanged.\n\n%1")

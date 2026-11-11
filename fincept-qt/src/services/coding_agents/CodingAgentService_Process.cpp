@@ -397,6 +397,7 @@ bool CodingAgentService::launch(const QString& run_id, QString* error,
         return fail(QStringLiteral("Cannot create the working folder %1").arg(QDir::toNativeSeparators(it->workdir)));
 
     const bool public_research = !it->research_tool_profile.isEmpty();
+    const bool fincept_research = it->research_tool_profile == QLatin1String(kFinceptResearchProfile);
     if (public_research) {
         const QString profile_error = validate_research_profile(it->research_tool_profile, it->mode, it->use_fincept_tools);
         if (!profile_error.isEmpty()) return fail(profile_error);
@@ -468,7 +469,7 @@ bool CodingAgentService::launch(const QString& run_id, QString* error,
         persist_run(run_id);
         emit run_updated(run_id);
         record_status(run_id, QStringLiteral("Checking public research tools"),
-                      QStringLiteral("Preparing Exa, You.com/YDC and Bright Data; other MCP services are disabled for this run."));
+                      QStringLiteral("Preparing the approved research profile; unrelated MCP services are disabled for this run."));
         timer->start(15000);
         proc->start();
         return true;
@@ -496,7 +497,18 @@ bool CodingAgentService::launch(const QString& run_id, QString* error,
         mcp_url = srv.url();
         if (token.isEmpty())
             return fail(QStringLiteral("The terminal's MCP server has no access token."));
-        if (it->agent == AgentKind::Claude) {
+        if (fincept_research) {
+            const QString python = srv.python_for_bridge();
+            const QString bridge = QFileInfo(srv.bridge_script_path()).dir().filePath("fincept_research_mcp.py");
+            if (python.isEmpty() || !QFileInfo::exists(bridge) ||
+                !QFileInfo::exists(QFileInfo(bridge).dir().filePath("research_valuation.py")))
+                return fail("The installed public Fincept research bridge is incomplete. Install the tested research update.");
+            server_name = QString::fromLatin1(kResearchFinceptServer);
+            if (it->agent == AgentKind::Claude)
+                claude_servers.insert(server_name, claude_fincept_research_server(python, bridge, mcp_url));
+            else
+                codex_overrides = codex_fincept_research_overrides(python, bridge, mcp_url);
+        } else if (it->agent == AgentKind::Claude) {
             const QJsonObject cfg = srv.claude_mcp_config_env();
             claude_servers = cfg.value(QStringLiteral("mcpServers")).toObject();
             if (claude_servers.isEmpty() && (cfg.contains(QStringLiteral("url")) || cfg.contains(QStringLiteral("type"))))
@@ -519,10 +531,13 @@ bool CodingAgentService::launch(const QString& run_id, QString* error,
     }
 
     if (public_research) {
-        if (it->agent == AgentKind::Claude)
-            claude_servers = claude_public_research_servers(QDir::homePath());
-        else
-            codex_overrides = codex_public_research_overrides(QDir::homePath(), *inherited_mcp);
+        if (it->agent == AgentKind::Claude) {
+            const auto public_servers = claude_public_research_servers(QDir::homePath());
+            for (auto server = public_servers.begin(); server != public_servers.end(); ++server)
+                claude_servers.insert(server.key(), server.value());
+        } else {
+            codex_overrides = codex_public_research_overrides(QDir::homePath(), *inherited_mcp) + codex_overrides;
+        }
     }
 
     // ── System context ───────────────────────────────────────────────────────
@@ -573,7 +588,7 @@ bool CodingAgentService::launch(const QString& run_id, QString* error,
         args << QStringLiteral("--tools") << builtins.join(QLatin1Char(','));
         QStringList allowed;
         if (public_research)
-            allowed = claude_public_research_allowed_tools();
+            allowed = claude_public_research_allowed_tools(fincept_research);
         else
             for (const auto& name : claude_servers.keys())
                 allowed << QStringLiteral("mcp__%1__*").arg(name);
