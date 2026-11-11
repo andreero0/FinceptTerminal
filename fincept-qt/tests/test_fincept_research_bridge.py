@@ -1,5 +1,9 @@
 import importlib.util
 import json
+import os
+import shutil
+import subprocess
+import tempfile
 import pathlib
 import sys
 import unittest
@@ -23,6 +27,23 @@ class FakeBridge(ResearchBridge):
         return self.next_result
 
 class Tests(unittest.TestCase):
+    def test_stdio_entrypoint_does_not_modify_signed_script_directory(self):
+        source = pathlib.Path(__file__).resolve().parents[1] / 'scripts/mcp'
+        with tempfile.TemporaryDirectory(prefix='signed-bridge-', dir=pathlib.Path(__file__).parent) as tmp:
+            folder = pathlib.Path(tmp)
+            names = {'fincept_research_mcp.py', 'fincept_mcp_stdio.py', 'research_valuation.py'}
+            for name in names:
+                shutil.copy2(source / name, folder / name)
+            env = {key: value for key, value in os.environ.items() if not key.startswith('PYTHON')}
+            env['FINCEPT_MCP_TOKEN'] = 'synthetic-test-token'
+            request = json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}) + chr(10)
+            result = subprocess.run([sys.executable, str(folder / 'fincept_research_mcp.py'),
+                                     '--url', 'http://127.0.0.1:41720/mcp'],
+                                    input=request, text=True, capture_output=True, env=env, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            reply = json.loads(result.stdout)
+            self.assertIn('valuation_cashflows', {t['name'] for t in reply['result']['tools']})
+            self.assertEqual({p.name for p in folder.iterdir()}, names)
     def test_private_and_action_tools_never_reach_upstream(self):
         for name in ['get_portfolio', 'place_order', 'get_settings', 'run_python', 'tool_invoke', 'job_list']:
             b=FakeBridge()

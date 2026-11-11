@@ -14,6 +14,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+import sys
+
+# This entrypoint runs inside a signed app bundle; imports must not add unsealed files.
+sys.dont_write_bytecode = True
 from fincept_mcp_stdio import Bridge, TOKEN_ENV
 
 # Fixed, reviewed public-data capabilities, not names supplied by source text.

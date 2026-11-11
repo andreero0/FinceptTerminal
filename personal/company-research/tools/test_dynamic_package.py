@@ -67,6 +67,14 @@ with tempfile.TemporaryDirectory(prefix='dynamic-package-check-',dir=HERE) as te
     assert 'Exa' in brief and 'You.com/YDC Finance' in brief and 'Bright Data' in brief
     assert 'tier: deep' in brief and 'Exhaustive requires an explicit user request' in brief
     assert 'one paid synthesis task' in brief and 'task_id' in brief
+    assert 'Bright Data to retrieve and verify a material original' in brief
+    assert 'mark provider coverage incomplete' in brief and '"not needed" does not satisfy' in brief
+    assert 'search highlights and Finance synthesis are discovery leads, not verification' in brief
+    assert 'complete financial-statement footnote index' in brief and 'remaining performance obligations (RPO)' in brief
+    assert 'One failed complex regex or truncated read is not evidence of absence' in brief
+    assert 'exactly ```valuation-inputs on its own line' in brief
+    assert 'COMPLETE returned nested result object' in brief and 'cash_debt_bridge' in brief
+    assert 'narrative word target excludes these JSON blocks' in brief
     assert 'tools-used ledger' in brief and 'ordinary web search as fallback' in brief
     assert 'No MCP' not in brief and "Codex's existing" not in brief and 'self-reviewed Codex run' not in brief
     assert 'MACROECONOMICS, MICROECONOMICS AND EVENTS' in brief and 'bear, base and bull' in brief
