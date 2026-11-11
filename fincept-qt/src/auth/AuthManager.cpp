@@ -2,6 +2,7 @@
 
 #include "auth/AuthApi.h"
 #include "auth/GoogleDesktopLogin.h"
+#include "auth/InactivityGuard.h"
 #include "auth/PinManager.h"
 #include "auth/UserApi.h"
 #include "core/logging/Logger.h"
@@ -23,7 +24,14 @@ AuthManager& AuthManager::instance() {
     return s;
 }
 
-AuthManager::AuthManager() {}
+AuthManager::AuthManager() {
+    auto& guard = InactivityGuard::instance();
+    connect(&guard, &InactivityGuard::lock_requested, this, [this]() { startup_pin_policy_.require_unlock(); });
+    connect(&guard, &InactivityGuard::terminal_locked_changed, this, [this](bool locked) {
+        if (locked)
+            startup_pin_policy_.require_unlock();
+    });
+}
 
 void AuthManager::set_loading(bool v) {
     if (is_loading_ != v) {
@@ -195,6 +203,7 @@ QString AuthManager::fincept_api_key() const {
 }
 
 void AuthManager::clear_session() {
+    startup_pin_policy_.require_unlock();
     session_ = SessionData{};
     clear_tokens();
     fincept::SettingsRepository::instance().remove("fincept_session");
@@ -218,11 +227,21 @@ bool AuthManager::needs_pin_setup() const {
     return session_.authenticated && !PinManager::instance().has_pin();
 }
 
+bool AuthManager::try_skip_startup_pin(bool window_locked) {
+    const auto setting = fincept::SettingsRepository::instance().get(QString::fromLatin1(kRequireStartupPin));
+    const bool required = startup_pin_required(setting.is_ok() ? setting.value() : QString(), setting.is_ok());
+    auto& pin = PinManager::instance();
+    const bool blocked = pin.is_locked_out() || pin.failed_attempts() >= PinManager::kMaxAttempts;
+    return startup_pin_policy_.consume(is_authenticated(), is_loading(), pin.has_pin(), blocked, required,
+                                       window_locked || InactivityGuard::instance().is_terminal_locked());
+}
+
 // ── Initialize ───────────────────────────────────────────────────────────────
 
 void AuthManager::initialize() {
     set_loading(true);
     load_session();
+    startup_pin_policy_.begin_restore(!session_.api_key.isEmpty());
 
     if (!session_.api_key.isEmpty()) {
         // Apply api_key ONLY — do NOT send the stale session_token during
@@ -251,12 +270,15 @@ void AuthManager::validate_saved_session() {
     //   api_key revoked (401/403) → clear everything → show login
     //   network error → trust cached session data (offline-friendly)
     LOG_INFO("Auth", "Validating saved session via profile fetch (api_key only, no session_token)");
-    fetch_user_profile([this] { emit subscription_fetched(); });
+    fetch_user_profile([this] { emit subscription_fetched(); }, {}, true);
 }
 
-void AuthManager::fetch_user_profile(std::function<void()> on_done, std::function<void(const QString&)> on_rejected) {
+void AuthManager::fetch_user_profile(std::function<void()> on_done, std::function<void(const QString&)> on_rejected,
+                                    bool startup_validation) {
     AuthApi::instance().get_user_profile([this, on_done = std::move(on_done),
-                                          on_rejected = std::move(on_rejected)](ApiResponse r) mutable {
+                                          on_rejected = std::move(on_rejected), startup_validation](ApiResponse r) mutable {
+        if (startup_validation)
+            startup_pin_policy_.finish_restore(r.success);
         if (!r.success && (r.status_code == 401 || r.status_code == 403)) {
             // API key is revoked or invalid — force re-login
             LOG_WARN("Auth", "Profile fetch returned 401/403 — API key invalid, clearing session");
@@ -336,6 +358,7 @@ void AuthManager::fetch_user_subscription(std::function<void()> on_done) {
 // ── Login ────────────────────────────────────────────────────────────────────
 
 void AuthManager::login(const QString& email, const QString& password, bool force_login) {
+    startup_pin_policy_.require_unlock();
     set_loading(true);
 
     LoginRequest req;
@@ -390,6 +413,7 @@ void AuthManager::login(const QString& email, const QString& password, bool forc
 // ── Google desktop login (website loopback handoff) ──────────────────────────
 
 void AuthManager::login_with_google() {
+    startup_pin_policy_.require_unlock();
     set_loading(true);
 
     // Owned by AuthManager; self-deletes after emitting code_received/failed.
@@ -416,6 +440,7 @@ void AuthManager::login_with_google() {
 }
 
 void AuthManager::complete_desktop_login(const QString& api_key, const QString& session_token) {
+    startup_pin_policy_.require_unlock();
     if (api_key.isEmpty()) {
         set_loading(false);
         emit login_failed(tr("No API key returned from server"));
@@ -462,6 +487,7 @@ void AuthManager::signup(const QString& username, const QString& email, const QS
 // ── OTP verification ─────────────────────────────────────────────────────────
 
 void AuthManager::verify_otp(const QString& email, const QString& otp) {
+    startup_pin_policy_.require_unlock();
     set_loading(true);
 
     VerifyOtpRequest req;
@@ -499,6 +525,7 @@ void AuthManager::verify_otp(const QString& email, const QString& otp) {
 // ── MFA verification ─────────────────────────────────────────────────────────
 
 void AuthManager::verify_mfa(const QString& email, const QString& otp) {
+    startup_pin_policy_.require_unlock();
     set_loading(true);
 
     AuthApi::instance().verify_mfa(sanitize_input(email).toLower(), sanitize_input(otp), [this](ApiResponse r) {
@@ -590,6 +617,7 @@ void AuthManager::logout() {
 // If api_key is also invalid → truly expired, must re-login.
 
 void AuthManager::attempt_session_recovery(std::function<void(bool)> cb) {
+    startup_pin_policy_.cancel_startup();
     if (session_.api_key.isEmpty()) {
         if (cb)
             cb(false);

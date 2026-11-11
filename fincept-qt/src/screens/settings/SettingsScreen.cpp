@@ -184,7 +184,7 @@ SettingsScreen::SettingsScreen(QWidget* parent) : QWidget(parent) {
              QStringLiteral("api key secret token encrypted secure storage ") +
                  CredentialsSection::search_terms().join(' '));
     make_btn(QStringLiteral("Security"), 8,
-             QStringLiteral("pin lock auto-lock timeout inactivity audit log attempts lockout minimize destructive "
+             QStringLiteral("pin startup opening restart lock auto-lock timeout inactivity audit log attempts lockout minimize destructive "
                             "ai tools permissions"));
     make_btn(QStringLiteral("Data Sources"), 4,
              QStringLiteral("connections connectors websocket rest sql providers enable disable delete bulk"));

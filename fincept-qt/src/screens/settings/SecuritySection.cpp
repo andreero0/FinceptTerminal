@@ -1,6 +1,7 @@
 // SecuritySection.cpp — PIN management, auto-lock policy, and audit log.
 
 #include "screens/settings/SecuritySection.h"
+#include "auth/StartupPinPolicy.h"
 
 #include "auth/InactivityGuard.h"
 #include "auth/PinManager.h"
@@ -51,6 +52,12 @@ QString destructive_tools_desc() {
         "changes, no script execution. Turning it on lets them act for you; you can turn it back off at any "
         "time. Live trading orders and access to your saved credentials stay blocked either way. Applies "
         "immediately — no need to press Save.");
+}
+
+QString startup_pin_desc() {
+    return SecuritySection::tr("Turn off to skip the PIN when reopening a signed-in session after online account "
+                               "verification. Manual, inactivity and minimize locks still require your PIN. "
+                               "Offline starts and new sign-ins keep the PIN requirement. Applies on next launch.");
 }
 } // namespace
 
@@ -323,6 +330,14 @@ void SecuritySection::build_ui() {
     capture_row_labels(row_minimize, &row_minimize_lbl_, &row_minimize_desc_);
     vl->addWidget(row_minimize);
 
+    sec_require_startup_pin_ = new QCheckBox(tr("Require PIN when opening Fincept"));
+    sec_require_startup_pin_->setChecked(true);
+    sec_require_startup_pin_->setStyleSheet(check_ss());
+    sec_require_startup_pin_->setAccessibleName(tr("Require PIN when opening Fincept"));
+    auto* row_startup = make_row(tr("Startup PIN"), sec_require_startup_pin_, startup_pin_desc());
+    capture_row_labels(row_startup, &row_startup_pin_lbl_, &row_startup_pin_desc_);
+    vl->addWidget(row_startup);
+
     vl->addSpacing(16);
 
     // ── SAVE ──────────────────────────────────────────────────────────────────
@@ -342,6 +357,17 @@ void SecuritySection::build_ui() {
 
         bool autolock = sec_autolock_toggle_->isChecked();
         int minutes = sec_lock_timeout_->currentData().toInt();
+
+        const bool require_startup_pin = sec_require_startup_pin_->isChecked();
+        const auto startup_saved = repo.set(QString::fromLatin1(auth::kRequireStartupPin),
+                                            require_startup_pin ? "true" : "false", "security");
+        if (startup_saved.is_err()) {
+            save_status_->setText(tr("Could not save the startup PIN setting. Please try again."));
+            save_status_->setStyleSheet(QString("color:%1;background:transparent;").arg(ui::colors::NEGATIVE()));
+            save_status_->show();
+            LOG_ERROR("Settings", "Startup PIN setting was not saved: " + QString::fromStdString(startup_saved.error()));
+            return;
+        }
 
         repo.set("security.autolock_enabled", autolock ? "true" : "false", "security");
         repo.set("security.lock_timeout_minutes", QString::number(minutes), "security");
@@ -516,6 +542,10 @@ void SecuritySection::retranslateUi() {
         row_minimize_lbl_->setText(tr("Lock on Minimize"));
     if (row_minimize_desc_)
         row_minimize_desc_->setText(tr("When on, minimizing the terminal immediately shows the PIN screen."));
+    if (row_startup_pin_lbl_)
+        row_startup_pin_lbl_->setText(tr("Startup PIN"));
+    if (row_startup_pin_desc_)
+        row_startup_pin_desc_->setText(startup_pin_desc());
     if (row_destructive_lbl_)
         row_destructive_lbl_->setText(tr("Destructive AI Tools"));
     if (row_destructive_desc_)
@@ -526,6 +556,10 @@ void SecuritySection::retranslateUi() {
         sec_autolock_toggle_->setText(tr("Enable auto-lock on inactivity"));
     if (sec_lock_on_minimize_)
         sec_lock_on_minimize_->setText(tr("Lock when the window is minimized"));
+    if (sec_require_startup_pin_) {
+        sec_require_startup_pin_->setText(tr("Require PIN when opening Fincept"));
+        sec_require_startup_pin_->setAccessibleName(tr("Require PIN when opening Fincept"));
+    }
     if (sec_allow_destructive_) {
         sec_allow_destructive_->setText(tr("Allow AI agents to modify files, workspaces and data"));
         sec_allow_destructive_->setAccessibleName(tr("Allow AI agents to modify files, workspaces and data"));
@@ -634,6 +668,14 @@ void SecuritySection::reload() {
             log_read_error("security.lock_on_minimize", r.error());
         else
             sec_lock_on_minimize_->setChecked(r.value() == "true");
+    }
+
+    if (sec_require_startup_pin_) {
+        const QSignalBlocker b(sec_require_startup_pin_);
+        const auto r = repo.get(QString::fromLatin1(auth::kRequireStartupPin));
+        if (r.is_err())
+            log_read_error(auth::kRequireStartupPin, r.error());
+        sec_require_startup_pin_->setChecked(auth::startup_pin_required(r.is_ok() ? r.value() : QString(), r.is_ok()));
     }
 
     setProperty(kSecurityReadFailedProp, read_failed);

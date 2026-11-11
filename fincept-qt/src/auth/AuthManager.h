@@ -1,5 +1,6 @@
 #pragma once
 #include "auth/AuthTypes.h"
+#include "auth/StartupPinPolicy.h"
 
 #include <QObject>
 
@@ -50,6 +51,12 @@ class AuthManager : public QObject {
     /// True if user needs to set up a PIN (authenticated but no PIN configured).
     bool needs_pin_setup() const;
 
+    /// One-time startup preference, after successful saved-session validation.
+    /// Does not verify a PIN or clear an active/manual lock.
+    bool try_skip_startup_pin(bool window_locked);
+    bool has_local_unlock() const { return startup_pin_policy_.local_unlocked(); }
+    void note_pin_verified() { startup_pin_policy_.pin_verified(); }
+
   signals:
     void auth_state_changed();
     void login_succeeded();
@@ -74,7 +81,7 @@ class AuthManager : public QObject {
     /// Emitted after successful login when PIN setup is needed.
     void pin_setup_required();
 
-    /// Emitted after login + PIN verify (or setup) — terminal is fully unlocked.
+    /// Emitted after authentication and local unlock (PIN or startup preference).
     void terminal_unlocked();
 
   private:
@@ -93,7 +100,7 @@ class AuthManager : public QObject {
     /// uses it to emit its own *_failed signal. Startup validation and refreshes
     /// pass none and keep relying on auth_state_changed.
     void fetch_user_profile(std::function<void()> on_done = {},
-                            std::function<void(const QString&)> on_rejected = {});
+                            std::function<void(const QString&)> on_rejected = {}, bool startup_validation = false);
     void fetch_user_subscription(std::function<void()> on_done = {});
     void complete_auth_flow(std::function<void()> on_done);
     /// Inject a redeemed desktop-handoff session (api_key + session_token) and
@@ -106,6 +113,7 @@ class AuthManager : public QObject {
     SessionData session_;
     bool is_loading_ = true;
     bool is_logging_out_ = false;
+    StartupPinPolicy startup_pin_policy_;
 };
 
 } // namespace fincept::auth

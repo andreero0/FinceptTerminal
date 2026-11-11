@@ -11,6 +11,7 @@
 #include "auth/AuthManager.h"
 #include "auth/InactivityGuard.h"
 #include "auth/PinManager.h"
+#include "auth/SecurityAuditLog.h"
 #include "core/layout/WorkspaceShell.h"
 #include "core/logging/Logger.h"
 #include "core/session/SessionManager.h"
@@ -87,6 +88,20 @@ QString wf_auth_pricing_seen_key(const auth::SessionData& s) {
 
 void WindowFrame::on_auth_state_changed() {
     auto& auth = auth::AuthManager::instance();
+
+    // Consume before the ordinary PIN gate, only after saved-session validation
+    // finishes. An explicit lock closes the process-wide exception permanently.
+    if (try_startup_pin_unlock())
+        return;
+    // Several windows may already exist while saved-session validation is in
+    // flight. The first consumes the exception; the others mirror its unlocked
+    // state without consuming another exception or clearing a real lock.
+    if (!locked_ && !pin_gate_cleared_ && !auth.is_loading() && auth.is_authenticated() &&
+        auth.has_local_unlock() && !auth::InactivityGuard::instance().is_terminal_locked()) {
+        pin_gate_cleared_ = true;
+        enter_terminal_after_auth();
+        return;
+    }
 
     // If logged out while the lock screen is active (e.g. max PIN attempts → reauth),
     // clear locked_ so the login screen can show. Otherwise stay on the lock screen.
@@ -432,8 +447,23 @@ void WindowFrame::apply_lock_state(bool locked) {
 }
 
 void WindowFrame::on_terminal_unlocked() {
+    auth::AuthManager::instance().note_pin_verified();
+    complete_terminal_unlock(true);
+}
+
+bool WindowFrame::try_startup_pin_unlock() {
+    if (!auth::AuthManager::instance().try_skip_startup_pin(locked_))
+        return false;
+    auth::SecurityAuditLog::instance().record(QStringLiteral("startup_pin_not_required"));
+    complete_terminal_unlock(false);
+    return true;
+}
+
+void WindowFrame::complete_terminal_unlock(bool pin_verified) {
     auto& auth = auth::AuthManager::instance();
-    LOG_INFO("WindowFrame", QString("Terminal unlocked via PIN (window %1)").arg(window_id_));
+    LOG_INFO("WindowFrame", QString("Terminal opened via %1 (window %2)")
+                               .arg(pin_verified ? QStringLiteral("PIN") : QStringLiteral("startup preference"))
+                               .arg(window_id_));
     locked_ = false;
     pin_gate_cleared_ = true;
 
@@ -488,12 +518,21 @@ void WindowFrame::on_terminal_unlocked() {
     }
 
     // Reset PIN lockout on successful unlock
-    auth::PinManager::instance().reset_lockout();
+    if (pin_verified)
+        auth::PinManager::instance().reset_lockout();
 
     // Every plan lands in the terminal (dock UI, or chat mode if the lock
     // caught the window there). The first unlock of a sign-in also restores
     // the layout and may show a free account the plans once per release.
     enter_terminal_after_auth();
+
+    // Layout restoration can create windows and deliver lock requests. A lock
+    // requested during that work wins over this pending unlock completion.
+    if (!auth.has_local_unlock()) {
+        show_lock_screen();
+        apply_lock_state(true);
+        return;
+    }
 
     // Flip the process-wide locked flag LAST. Sibling MainWindows fan out
     // via terminal_locked_changed → apply_lock_state(false) and restore

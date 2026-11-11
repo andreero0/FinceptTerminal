@@ -129,6 +129,9 @@ fincept_add_test(tst_indicator_engine
 
 message(STATUS "Fincept tests: tst_broker_modify_fields, tst_result, tst_order_validator, tst_indicator_engine")
 
+# Startup PIN state transitions; no account, widget, database or network access.
+fincept_add_test(tst_startup_pin tst_startup_pin.cpp)
+
 # Research package validation and lifecycle; no provider or service process.
 fincept_add_test(tst_workbench_research
     tst_workbench_research.cpp

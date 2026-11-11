@@ -250,7 +250,7 @@ class WindowFrame : public QMainWindow {
     bool chat_mode_ = false;
     bool always_on_top_ = false;
     bool locked_ = false;           ///< True while lock/PIN screen is active — blocks navigation.
-    bool pin_gate_cleared_ = false; ///< Set once the user has passed the PIN gate this session.
+    bool pin_gate_cleared_ = false; ///< PIN verified or startup preference safely applied this session.
                                     ///< Prevents subsequent auth_state_changed events (profile
                                     ///< refresh, subscription fetch, focus refresh) from
                                     ///< re-locking the terminal. Reset on lock / logout.
@@ -281,6 +281,8 @@ class WindowFrame : public QMainWindow {
     /// process locks in lockstep with the window that initiated the lock.
     void apply_lock_state(bool locked);
     void on_terminal_unlocked();
+    bool try_startup_pin_unlock();
+    void complete_terminal_unlock(bool pin_verified);
     void update_window_title();
     /// Show or hide the toolbar/status bar shell (hidden during auth screens).
     void set_shell_visible(bool visible);

@@ -343,13 +343,11 @@ WindowFrame::WindowFrame(int window_id, QWidget* parent, const WindowId& adopted
     if (always_on_top_)
         setWindowFlags(windowFlags() | Qt::WindowStaysOnTopHint);
 
-    // Bootstrap pin_gate_cleared_ from the process-wide locked flag. Without
-    // this, opening a second WindowFrame (--new-window IPC) while the user is
-    // already PIN-unlocked would treat the new window as un-gated and force
-    // a redundant PIN re-entry. The singleton flag is the source of truth for
-    // "user has cleared the PIN gate this session"; the per-window field is
-    // a cache so on_auth_state_changed() can skip re-prompting.
+    // Mirror an established process-wide local unlock into additional windows.
+    // The default false lock flag alone is not proof of an unlock: saved-session
+    // validation can finish before the first frame is constructed.
     pin_gate_cleared_ = !auth::InactivityGuard::instance().is_terminal_locked() &&
+                        auth::AuthManager::instance().has_local_unlock() &&
                         auth::AuthManager::instance().is_authenticated() && auth::PinManager::instance().has_pin();
 
     auto* master_stack = new QStackedWidget;
@@ -1067,16 +1065,18 @@ WindowFrame::WindowFrame(int window_id, QWidget* parent, const WindowId& adopted
         // If user is authenticated and has a PIN, show lock screen first —
         // UNLESS this is an additional window opened while an existing
         // window has already cleared the PIN gate this session.
-        // pin_gate_cleared_ was bootstrapped above from the process-wide
-        // InactivityGuard flag (which is the single source of truth for
-        // "is the terminal locked?"); skipping the prompt here just
-        // mirrors the unlocked state into the new frame.
-        if (auth_mgr.is_authenticated() && auth::PinManager::instance().has_pin() && !pin_gate_cleared_) {
+        // pin_gate_cleared_ mirrors AuthManager's established local unlock and
+        // InactivityGuard's process-wide lock state; it is never inferred from
+        // successful account authentication alone.
+        if (try_startup_pin_unlock()) {
+            // The process-wide startup exception was consumed by this frame.
+        } else if (auth_mgr.is_authenticated() && auth::PinManager::instance().has_pin() && !pin_gate_cleared_) {
             LOG_INFO("WindowFrame", "Session restored — showing PIN unlock");
             lock_screen_->show_unlock();
             locked_ = true;
             set_shell_visible(false);
             stack_->setCurrentIndex(3);
+            auth::InactivityGuard::instance().set_terminal_locked(true);
         } else if (auth_mgr.is_authenticated() && auth::PinManager::instance().has_pin()) {
             LOG_INFO("WindowFrame", "Session already unlocked — skipping PIN prompt for additional window");
             set_shell_visible(true);
@@ -1085,9 +1085,10 @@ WindowFrame::WindowFrame(int window_id, QWidget* parent, const WindowId& adopted
             // Authenticated but no PIN yet — will be caught by on_auth_state_changed
             on_auth_state_changed();
         } else {
-            // Still loading — show app stack temporarily (loading state)
-            set_shell_visible(true);
-            stack_->setCurrentIndex(1);
+            // Wait for saved-session validation before exposing the terminal.
+            // on_auth_state_changed will choose the startup preference or PIN.
+            set_shell_visible(false);
+            stack_->setCurrentIndex(0);
         }
         // Recovery / "Continue from last session" path: WorkspaceShell::apply
         // spawns this frame with a non-null adopted_uuid and will call

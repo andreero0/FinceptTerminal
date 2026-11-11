@@ -43,6 +43,7 @@ class SecuritySection : public QWidget {
     QComboBox* sec_lock_timeout_ = nullptr;
     QCheckBox* sec_autolock_toggle_ = nullptr;
     QCheckBox* sec_lock_on_minimize_ = nullptr;
+    QCheckBox* sec_require_startup_pin_ = nullptr;
     QListWidget* sec_audit_list_ = nullptr;
     QLabel* sec_lockout_status_ = nullptr;
     QPushButton* sec_change_pin_btn_ = nullptr;
@@ -88,6 +89,8 @@ class SecuritySection : public QWidget {
     QLabel* row_timeout_desc_ = nullptr;
     QLabel* row_minimize_lbl_ = nullptr;
     QLabel* row_minimize_desc_ = nullptr;
+    QLabel* row_startup_pin_lbl_ = nullptr;
+    QLabel* row_startup_pin_desc_ = nullptr;
     QLabel* row_destructive_lbl_ = nullptr;
     QLabel* row_destructive_desc_ = nullptr;
 };

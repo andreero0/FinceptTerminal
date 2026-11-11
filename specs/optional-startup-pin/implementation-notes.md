@@ -1,7 +1,19 @@
 # Implementation notes
 ## Deviations
-None yet.
+- Offline cached authentication retains the PIN requirement. Only the saved-session profile request succeeding online grants the one-time exception; this conservative choice can be revisited with a separate offline-trust design.
+- While startup account validation is pending, keep the terminal shell hidden instead of showing the prior temporary app stack. This prevents the optional PIN path from exposing the terminal before authentication completes.
 ## Discovered edge cases
-Startup lock is currently hardcoded in several branches; inactivity settings do not control it. Changing a stored preference must not clear an active lock or bypass sign-in.
+- Startup lock is hardcoded in several branches. A pure process-wide policy now owns one-shot eligibility and explicit local-unlock state; changing a preference never clears an active gate.
+- Cached/offline authentication is not server validation; first PIN setup, new sign-in, read errors, timed lockout and exhausted attempts retain the PIN requirement.
+- Fast validation before window construction must not turn the default unlocked flag into a presumed PIN success. Multiple windows created before delayed validation mirror the one successful exception.
+- New manual/idle/minimize locks, logout/login and recovery close startup eligibility permanently, including late validation callbacks. Layout restoration checks for a new lock before completing an unlock.
+- Review caught a sibling window observing the old lock flag during real PIN unlock. Closed startup policy must not revoke verified access merely from that observation; explicit new lock signals still revoke it. Added a regression test.
+- The isolated QtTest build with system Apple clang required `-include arm_acle.h` for the pinned Qt 6.8.3 `__yield` declaration; this affects the standalone test command, not application source.
 ## Questions for review
-The intended scope is reopening/restarting only. Keep all other lock controls available.
+- Full application build and real UI/restart/manual-lock verification remain with the parent task. Installed settings and PIN storage have not been changed.
+
+Deviations: 2 conservative startup choices.
+Most likely to be revisited: offline startup still asks for the PIN.
+Edge cases: 6 groups recorded above, including the reviewed sibling-window regression.
+Validation: 25 focused QtTest cases pass; independent wiring review has no remaining blockers. Real widget/restart checks remain pending.
+Read first next session: StartupPinPolicy.h, WindowFrame_Auth.cpp and this note.
