@@ -25,3 +25,12 @@ Read first next session: StartupPinPolicy.h, WindowFrame_Auth.cpp and this note.
 - Packaged --selftest-list startup smoke passed in a disposable profile. Existing profile manifest entries were preserved; temporary test data moved to Trash.
 - Research update archive exactly matches all 1,351 installed files/symlinks and serves as rollback. The current app has not yet been replaced by this PIN package.
 - Private draft PR4 created. Actual setting change and runtime reopening/manual-lock checks still pending action-time consent.
+
+## Installed UI verification — 11 November 2026
+
+- User explicitly approved installation and disabling the startup PIN. Installed package; old app retained in Trash, private SQLite backup saved. All seven workflow/research tables exactly matched the pre-update snapshot after launch.
+- Default ON first launch showed the PIN gate, and the user unlocked directly. Saved Require PIN when opening Fincept OFF in the Security UI; readback false. No PIN value handled by the agent.
+- An additional window opened without requesting another PIN. After full quit/relaunch, the saved session opened without PIN entry. Manual Command+L showed the PIN gate. A second full restart opened without PIN again; audit sequence recorded startup_pin_not_required, manual_lock, startup_pin_not_required.
+- Closed the extra test window and left the original unlocked Settings window showing startup PIN off. The user correctly found the extra window and deliberate lock confusing: explain such visible tests before doing them and restore a single usable window promptly. Correction recorded in shared LEARNED.md.
+- Live validation did not exhaustively inspect every secondary-window signal race or simulate offline authentication; focused policy tests and independent wiring review cover those cases. Existing inactivity/minimize policies remain unchanged (off).
+- No new research runs, trades, credentials or broad tool permissions were changed during this installation. Repaired runtime and existing research functions retained.
