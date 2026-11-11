@@ -1,54 +1,66 @@
 COMPANY RESEARCH — AUTOMATIC RESEARCH FROM NODES
 
-CURRENT STATUS
+CURRENT STATUS — 11 NOVEMBER 2026
 
-Verified on 9 November 2026: the new workflow collected Enbridge evidence, started Codex automatically, saved the completed report and opened it through VIEW RESEARCH REPORT in Fincept. The analysis took about 11 minutes in this test; future runs may differ. The full app build, 72 focused native checks and offline dynamic-package checks passed. The installed /Applications app has not yet been replaced; these instructions currently apply to the tested update copy.
+The installed 9 November build runs Codex research automatically and includes the targeted Qt accessibility crash repair. An Enbridge run completed on 9 November; the expanded macro/micro/event instructions produced an ANT/Anthropic report on 10 November. Those completed reports establish the earlier automatic path, not the new agent/tool configuration.
 
-The saved instructions were then expanded to require separate macroeconomic, microeconomic, breaking-event and price-reaction sections. This revised brief passed offline checks and was saved in Fincept; it has not yet produced a new full report. The completed Enbridge report predates that expansion.
+The v8 workflow and instructions now specify selectable Codex/Claude Code and approved Exa, You.com/YDC and Bright Data research. The matching native app update has passed 128 native tests and live Claude/Codex checks using all three services, and is ready for installation. It has not been installed. Use the v8 workflow after that update is installed. Earlier saved workflows and reports remain separate. Full v8 Nodes-to-report verification remains pending installation and app unlock.
 
-HOW TO RUN IT
+HOW TO RUN THE UPDATED WORKFLOW
 
-1. Open Nodes > Company Research — Automatic.
-2. Select ENTER TICKER HERE. Change Value to your company's ticker, then Save.
-3. Choose Execute. When the confirmation appears, choose Collect and research.
-4. Leave the workflow running. It first collects evidence, then starts Codex research automatically and waits for the report to finish and save.
-5. When the final research step succeeds, choose VIEW RESEARCH REPORT in the Run Log. If the log is below the window, scroll down using the far-right scrollbar; scroll inside the log to reach its last entry.
+1. Open Nodes and the v8 Company Research — Automatic workflow.
+2. Select ENTER TICKER HERE. Change Value to the company's ticker.
+3. On the final Research company and save report node, use Research Agent to choose codex or claude (Claude Code). Codex is the export's default. The selection uses that agent's existing signed-in CLI account.
+4. Save, then Execute. Read the confirmation's selected agent and research tools, then choose Collect and research.
+5. Leave the workflow running. It collects evidence, starts the selected agent automatically and waits for the finished report to save.
+6. When the final research step succeeds, choose VIEW RESEARCH REPORT in the Run Log. Scroll down using the far-right scrollbar if the log is below the window; scroll inside the log to reach its last entry.
 
-The ticker is your only required research input. A personal decision about adding money still needs your investment horizon, position size and risk limits. The workflow prepares the company-specific instructions and passes the exact evidence package to Codex. You do not need to choose a Workbench folder, paste a prompt or select a template.
+After choosing an agent, the ticker is the only input you normally change. The workflow prepares company-specific instructions and passes the exact evidence package to the agent. There is no Workbench folder, pasted prompt or template to set for each run. A personal decision about adding money still needs your investment horizon, position size and risk limits.
 
-“Template” means optional ready-made starter instructions for a manual Workbench task. Company Research generates its own instructions for the current company, so that template menu is not part of this flow.
+“Template” means optional starter instructions for a manual Workbench task. This workflow generates its own instructions for the current company, so that template menu is not part of this flow.
 
-WHAT TO EXPECT
+WHICH RESEARCH SERVICES DO WHAT?
 
-The research uses your existing signed-in Codex/ChatGPT access; no new API key is needed. The broad Destructive AI Tools and external-agent permission settings stay OFF. The local Collect and research confirmation authorises this particular workflow execution.
+Exa discovers relevant filings, company pages, industry evidence and reporting. You.com/YDC Finance produces cited financial research covering statements, valuation, markets and macroeconomics. Exa/YDC page retrieval and Bright Data extraction help read original public documents. The agent must check important claims against those original sources; a generated financial report is not proof by itself.
 
-The report should explain the business in plain English, assess its financial history and cash generation, examine filings and consequential news, compare suitable peers, and present the strongest supporting and contrary evidence. Look for bull, base and bear valuation scenarios when their assumptions can be justified, with sensitivity to the inputs. If essential information is unavailable or conflicting, the affected valuation should be withheld and the gap explained.
+The brief prefers these services over ordinary web search. If a service is unavailable or lacks coverage, the report must say so and identify the fallback. It should include a tools-used ledger showing what actually ran, for what purpose, and whether it succeeded. Configured does not mean used, and used does not mean every claim was verified.
 
-The instructions adapt to the company, industry, security and currencies actually found in the evidence. A pipeline business should receive different economic tests from a semiconductor manufacturer. Company identity and accounting scope must be checked against primary disclosures; a ticker alone does not establish the right business model.
+For You.com paid financial/research synthesis, the agent must announce deep before the call. Exhaustive is reserved for an explicit request. The brief permits one synthesis task per report unless more is authorised; general Research is the fallback if Finance is unavailable, not a second default task. An asynchronous task should be polled using its existing task ID, not launched repeatedly. Existing service credits may be consumed. No new AI API account or key is required for this setup.
 
-The report must now investigate four distinct areas:
-- Economy: relevant interest rates, inflation, growth, credit, currencies, commodities and policy, explaining how they reach this company's profits, cash flow and valuation.
-- Business economics: pricing power, customers, suppliers, competition, capacity, costs, unit economics and cash generation per share.
-- Breaking events: today's news, the previous seven days and unresolved older events. Verify identities and original sources; distinguish facts, allegations, responses and unresolved investigations.
-- Price reaction: verify the move and timing, compare suitable market and sector benchmarks, check competing explanations, and distinguish price from total returns. A headline followed by a fall does not establish that it caused the fall.
+The native update exposes a scoped public research profile. Fincept trading/private-account tools remain off, and the broad Destructive AI Tools and external-agent permission settings stay off. Tier and task-count rules are instructions to the agent; they are not a hard billing cap.
 
-Material findings should change the valuation scenarios and monitoring checklist where justified. Missing data must be disclosed. This is a report produced at a stated cutoff, not continuous news monitoring or a prediction of future news.
+WHAT A USEFUL REPORT SHOULD GIVE YOU
 
-Long-term business and valuation judgments stay separate from short-term trade entry, invalidation and risk sizing. This is one model's self-reviewed analysis, not independent analysts. It supplies research, not a guaranteed buying signal or an automatic trade.
+The report explains the business, its financial history and cash generation, consequential filings and news, suitable competitors, and the strongest evidence for and against owning it. Look for justified bear, base and bull valuation scenarios, sensitivity to key assumptions, and what the current price requires. If essential inputs are missing or conflicting, the affected valuation must be withheld and the gap explained.
+
+The instructions adapt to the company, industry, security and currencies found in the evidence. A pipeline business needs different economic tests from a semiconductor manufacturer. Company identity and accounting scope must be checked against primary disclosures.
+
+Four required areas connect the evidence to the investment thesis:
+- Economy: relevant rates, inflation, growth, credit, currencies, commodities and policy, and how they affect this company's profits, cash flow and valuation.
+- Business economics: pricing power, demand, customers, suppliers, competition, capacity, costs, unit economics and cash generation per share.
+- Breaking events: today's news, the previous seven days and unresolved older events. Verify identities and original sources; distinguish facts, allegations, responses and investigations.
+- Price reaction: verify the move and timing, compare suitable market/sector benchmarks, check other explanations, and distinguish price from total returns. A headline followed by a fall does not establish causation.
+
+Material findings should change the valuation scenarios and monitoring checklist where justified. Missing data must be disclosed. This is research at a stated cutoff, not continuous news monitoring or a prediction of future news.
+
+Long-term business and valuation judgments stay separate from short-term entry, invalidation and risk sizing. One agent using several search services is still one self-reviewed analysis. It supplies research, not a guaranteed buying signal or an automatic trade.
+
+OTHER AGENTS
+
+The report instructions are provider-neutral. A different agent can use the dated WORKBENCH-PROMPT.txt with its matching evidence package, or the manual WORKBENCH-LAUNCHER-v2.txt and its read-only verifier to bind the current completed collection. It must have the approved public research tools and respect the same identity, source, tier and output rules. Old launcher files are preserved for old manual sessions; use v2 for the new research policy.
+
+Automatic execution in Fincept currently has native adapters for Codex and Claude Code. Another CLI needs an adapter that handles its authentication, scoped tools, output parsing, completion, cancellation and saved-report acknowledgement. Merely installing an agent or giving it the prompt does not make Nodes able to run it. External agents should return their report to you and must not claim Fincept saved it.
 
 STATUS, STOPPING AND SAVED REPORTS
 
-A successful collection step means the data stage finished; the report is ready only when the final research step succeeds. Check the report's ticker, evidence date and stated gaps. A failed or stopped run is not a completed report.
+A successful collection means the data stage finished. The report is ready only when the final research step succeeds. Check its ticker, evidence date, tools-used ledger and stated gaps. A failed or stopped run is not a completed report.
 
-While research is running, Stop in Nodes requests cancellation of the research run started by that workflow. It should not cancel unrelated Workbench sessions. This cancellation behavior still needs live verification with the installed build.
+Stop in Nodes requests cancellation of the child research run started by that workflow. It should not cancel unrelated Workbench sessions. Live cancellation verification remains pending for this update.
 
-Each research execution gets its own analysis folder inside its dated evidence package, preserving previous reports. The result points to the saved report.
+Each research execution gets its own analysis folder inside the dated evidence package, preserving previous reports. The result points to the saved report. Old reports retain their original instructions and evidence; this update does not rewrite them.
 
 COVERAGE LIMITS
 
-The collectors focus on US 10-K/10-Q filings. Amendments, missing sections, headline-only news and different filing regimes may need additional public research. Mixed currencies, financial periods or accounting definitions must be reconciled before ratios are trusted. Successful runs do not establish that the app's crashes are fixed.
+The collectors focus on US 10-K/10-Q filings. Amendments, missing sections, headline-only news and different filing regimes may need extra public research. Mixed currencies, financial periods or accounting definitions must be reconciled before ratios are trusted. The ANT run disclosed unavailable quote and financial/news collectors and withheld an intrinsic valuation and trade setup. Successful execution does not mean every source succeeded, a stock is a buy, or all crashes are fixed.
 
-Assumptions: the intended company is identified correctly and data/Codex services are available. Missing disclosures, sustainable cash flow, valuation inputs and your portfolio constraints can change the conclusion.
-
-VERIFIED ENBRIDGE REPORT
-/Users/kentrologia/Documents/Codex/2026-11-09/i-need-your-help-with-this/outputs/company-research-runs/ENB-20261109T123302Z-82c6749f/analysis-043e34fd-a00b-4178-ba7a-e0605b7a0975/RESULT.md
+Assumptions: the intended company is identified correctly and the selected CLI and research services are authenticated and available. A missing adapter, service failure, new disclosure, valuation input or portfolio constraint can change what the workflow can establish.

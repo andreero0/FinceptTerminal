@@ -88,9 +88,9 @@ class WorkflowExecutor : public QObject {
     friend class WorkflowService;
     // Only the confirmed, visible Node Editor execution path can supply this
     // in-memory grant. Public/headless execution and serialized data cannot.
-    void set_research_grants(const QHash<QString, QString>& roots) { pending_research_grants_ = roots; }
-    QHash<QString, QString> pending_research_grants_;
-    QHash<QString, QString> research_grants_;
+    void set_research_grants(const research::ResearchGrants& grants) { pending_research_grants_ = grants; }
+    research::ResearchGrants pending_research_grants_;
+    research::ResearchGrants research_grants_;
 
     /// Shared set-up of execute()/execute_from(): reset state, resolve the run's
     /// mode / parent, build the graph and reject cycles. Returns false when the

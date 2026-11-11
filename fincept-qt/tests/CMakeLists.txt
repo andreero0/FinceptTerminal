@@ -133,3 +133,15 @@ message(STATUS "Fincept tests: tst_broker_modify_fields, tst_result, tst_order_v
 fincept_add_test(tst_workbench_research
     tst_workbench_research.cpp
     "${PROJECT_SOURCE_DIR}/src/services/workflow/WorkbenchResearchPolicy.cpp")
+
+# Public research capability boundaries; header-only and no provider process.
+fincept_add_test(tst_public_research
+    tst_public_research.cpp)
+
+# Developer-only diagnostic, deliberately covered by FINCEPT_BUILD_TESTS and
+# without an install rule. Uses the exact header exercised by the application.
+add_executable(research_profile_config
+    "${PROJECT_SOURCE_DIR}/tools/research-profile/ConfigDump.cpp")
+target_link_libraries(research_profile_config PRIVATE Qt6::Core)
+target_include_directories(research_profile_config PRIVATE "${PROJECT_SOURCE_DIR}/src")
+set_target_properties(research_profile_config PROPERTIES UNITY_BUILD OFF FOLDER "tests")

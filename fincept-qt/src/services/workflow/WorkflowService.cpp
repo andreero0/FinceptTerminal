@@ -272,7 +272,7 @@ void collect_rows(const WorkflowDef& wf, bool live_mode, const QString& via, int
         const QString label = nd.name.isEmpty() ? nd.type : nd.name;
         QString detail;
         bool money = false;
-        bool research = false;
+        bool launches_research = false;
 
         if (WorkflowExecutor::is_moded_order_type(nd.type) || WorkflowExecutor::is_live_only_order_type(nd.type)) {
             if (!live_mode)
@@ -287,10 +287,15 @@ void collect_rows(const WorkflowDef& wf, bool live_mode, const QString& via, int
         } else if (nd.type == QLatin1String("agent.workbench_research")) {
             if (depth != 0)
                 continue; // nested research is not granted by the local Execute action
-            research = true;
+            launches_research = true;
+            const auto agent = research::configured_agent(nd.parameters);
+            const QString account = !agent ? WorkflowService::tr("Invalid research agent")
+                : *agent == services::coding_agents::AgentKind::Claude ? QStringLiteral("Claude Code (Opus 5.5)")
+                                                                      : QStringLiteral("Codex");
             detail = QStringLiteral("  %1").arg(
-                WorkflowService::tr("Codex Analysis using the signed-in account; Fincept tools off; evidence root: %1")
-                    .arg(nd.parameters.value(QStringLiteral("research_root")).toString()));
+                WorkflowService::tr("%1 Analysis using the signed-in account; Exa, You.com and Bright Data public research "
+                                    "tools only (You.com paid research/finance tier: deep); Fincept tools off; evidence root: %2")
+                    .arg(account, nd.parameters.value(QStringLiteral("research_root")).toString()));
         } else if (nd.type == QLatin1String("mcp.tool_call")) {
             const QString tool = nd.parameters.value(QStringLiteral("tool")).toString().trimmed();
             if (WorkflowExecutor::mcp_tool_moves_money(tool)) {
@@ -323,7 +328,7 @@ void collect_rows(const WorkflowDef& wf, bool live_mode, const QString& via, int
         QString text = QStringLiteral("  • %1  [%2]").arg(label, nd.type) + detail;
         if (!via.isEmpty())
             text += QStringLiteral("   ") + WorkflowService::tr("(in sub-workflow: %1)").arg(via);
-        rows.append({nd.id, text, money, research});
+        rows.append({nd.id, text, money, launches_research});
     }
 }
 
@@ -423,6 +428,9 @@ QVector<WorkflowService::ValidationIssue> WorkflowService::validate(const Workfl
             }
         }
 
+        if (nd.type == QLatin1String(research::kNodeType) && !research::configured_agent(nd.parameters))
+            issues.append({nd.id, tr("Research Agent must be a literal codex or claude selection.")});
+
         // Mode must be one of the two exact values — the bridges treat anything else as live.
         if (WorkflowExecutor::is_moded_order_type(nd.type) || WorkflowExecutor::is_moded_read_type(nd.type)) {
             const QString mode = nd.parameters.value(QStringLiteral("mode")).toString(QStringLiteral("paper"));
@@ -519,9 +527,9 @@ void WorkflowService::execute_from_node(const WorkflowDef& wf, const QString& st
 }
 
 void WorkflowService::execute_confirmed_workflow(const WorkflowDef& wf, const QString& start_node_id,
-                                                  const QHash<QString, QString>& granted_roots) {
+                                                  const research::ResearchGrants& grants) {
     if (auto* ex = make_executor()) {
-        ex->set_research_grants(granted_roots);
+        ex->set_research_grants(grants);
         if (start_node_id.isEmpty())
             ex->execute(wf);
         else

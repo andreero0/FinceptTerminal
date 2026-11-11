@@ -2,6 +2,7 @@
 
 #include "core/result/Result.h"
 #include "screens/node_editor/NodeEditorTypes.h"
+#include "services/workflow/WorkbenchResearchPolicy.h"
 
 #include <QHash>
 #include <QObject>
@@ -79,9 +80,9 @@ class WorkflowService : public QObject {
   private:
     friend class NodeEditorScreen;
     // Only the native editor can issue this transient, per-execution grant after
-    // displaying the literal research roots. Public/MCP/scheduled paths never set it.
+    // displaying the literal research roots and agents. Public/MCP/scheduled paths never set it.
     void execute_confirmed_workflow(const WorkflowDef& wf, const QString& start_node_id,
-                                    const QHash<QString, QString>& granted_roots);
+                                    const research::ResearchGrants& grants);
     WorkflowService();
     /// Create the executor for a new run and wire its signals. Returns nullptr
     /// (and logs) while a previous run is still active.

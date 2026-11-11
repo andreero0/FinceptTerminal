@@ -884,12 +884,15 @@ void NodeEditorScreen::start_run(const QString& from_node_id, bool already_confi
     for (auto* item : scene_->node_items())
         item->set_execution_state("idle");
 
-    QHash<QString, QString> research_roots;
+    research::ResearchGrants research_grants;
     for (const auto& nd : will_run.nodes) {
-        if (!nd.disabled && nd.type == QLatin1String("agent.workbench_research"))
-            research_roots.insert(nd.id, nd.parameters.value(QStringLiteral("research_root")).toString());
+        if (!nd.disabled && nd.type == QLatin1String("agent.workbench_research")) {
+            const auto agent = research::configured_agent(nd.parameters);
+            if (agent)
+                research_grants.insert(nd.id, {nd.parameters.value(QStringLiteral("research_root")).toString(), *agent});
+        }
     }
-    WorkflowService::instance().execute_confirmed_workflow(wf, from_node_id, research_roots);
+    WorkflowService::instance().execute_confirmed_workflow(wf, from_node_id, research_grants);
 }
 
 bool NodeEditorScreen::validate_before_run(const WorkflowDef& wf) {
@@ -970,10 +973,11 @@ bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action,
         box.setWindowTitle(tr("Run company research"));
         box.setText(tr("Start research automatically after evidence collection?"));
         box.setInformativeText(
-            tr("This run uses your signed-in Codex account and its usage allowance. "
+            tr("Each research step uses its selected signed-in agent and usage allowance. "
                "It runs in Analysis mode with Fincept tools off and saves a separate report. "
+               "Approved public research calls use your existing Exa, You.com and Bright Data accounts. "
                "This approval applies only to the research nodes listed below for this execution. "
-               "Existing tool permissions stay unchanged.\n\n%1")
+               "Your global tool settings stay unchanged.\n\n%1")
                 .arg(cap(research_rows)));
         auto* proceed = box.addButton(tr("Collect and research"), QMessageBox::AcceptRole);
         box.addButton(QMessageBox::Cancel);

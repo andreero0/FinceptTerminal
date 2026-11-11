@@ -16,6 +16,7 @@ struct SystemPromptContext {
     AgentKind agent = AgentKind::Claude;
     RunMode mode = RunMode::Analysis;
     bool tools_enabled = true;
+    bool public_research_tools = false;
     QString mcp_server_name = QStringLiteral("fincept"); // the name the agent sees the terminal's MCP server under
     QString workdir;
     QDateTime now; // local time; invalid → current time

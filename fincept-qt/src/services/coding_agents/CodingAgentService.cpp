@@ -10,6 +10,7 @@
 #include "core/logging/Logger.h"
 #include "services/coding_agents/CodingAgentLiveRun.h"
 #include "services/coding_agents/CodingAgentRepository.h"
+#include "services/coding_agents/PublicResearchTools.h"
 #include "ui/notifications/DesktopNotifier.h"
 #include "ui/notifications/NotificationService.h"
 
@@ -377,6 +378,13 @@ QString CodingAgentService::start_run(const RunRequest& request, QString* error)
         return fail(QStringLiteral("%1 runs are already queued — wait for some to finish or stop them.")
                         .arg(queue_.size()));
 
+    if (!request.research_tool_profile.isEmpty()) {
+        const QString profile_error = validate_research_profile(request.research_tool_profile, request.mode,
+                                                               request.use_fincept_tools);
+        if (!profile_error.isEmpty()) return fail(profile_error);
+        const QString availability_error = validate_research_wrappers(QDir::homePath());
+        if (!availability_error.isEmpty()) return fail(availability_error);
+    }
     CodingAgentRun run;
     run.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
     run.created_at_ms = now_ms();
@@ -387,6 +395,7 @@ QString CodingAgentService::start_run(const RunRequest& request, QString* error)
     run.model = model;
     run.mode = request.mode;
     run.use_fincept_tools = request.use_fincept_tools;
+    run.research_tool_profile = request.research_tool_profile;
     run.max_budget_usd = request.agent == AgentKind::Claude ? request.max_budget_usd : 0.0;
     run.schedule_id = request.schedule_id;
     run.origin = request.origin.isEmpty() ? QStringLiteral("user") : request.origin;
@@ -458,6 +467,7 @@ QString CodingAgentService::follow_up(const QString& run_id, const QString& prom
     run.workdir = parent.workdir; // resume needs the same cwd (Claude stores sessions per project folder)
     run.workdir_auto = parent.workdir_auto;
     run.use_fincept_tools = parent.use_fincept_tools;
+    run.research_tool_profile = parent.research_tool_profile;
     run.max_budget_usd = parent.max_budget_usd;
     run.session_id = parent.session_id; // the session to resume
     run.parent_run_id = parent.id;
@@ -717,6 +727,8 @@ void CodingAgentService::write_prompt_file(const CodingAgentRun& run) {
     } else {
         text = QStringLiteral("\n## Follow-up · %1 (run %2)\n\n%3\n").arg(fmt_local(now_ms()), run.id.left(8), run.prompt);
     }
+    if (!run.research_tool_profile.isEmpty())
+        text += QStringLiteral("\nResearch tools: Exa, You.com/YDC and Bright Data (%1).\n").arg(run.research_tool_profile);
     const QString folder = run.workdir;
     submit_write([folder, short_id, text, follow_up]() {
         write_workspace_md(folder, QStringLiteral("PROMPT"), short_id, text, follow_up);

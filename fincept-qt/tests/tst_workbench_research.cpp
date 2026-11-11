@@ -108,7 +108,12 @@ class TstWorkbenchResearch : public QObject {
     void rejects_symlinked_evidence();
     void rejects_symlinked_package();
     void rejects_unapproved_and_nested_nodes();
-    void constructs_only_read_only_codex_requests();
+    void keeps_legacy_codex_and_accepts_supported_agents();
+    void rejects_unknown_or_dynamic_agents_data();
+    void rejects_unknown_or_dynamic_agents();
+    void binds_confirmation_to_the_selected_agent();
+    void constructs_read_only_requests_from_trusted_selection_data();
+    void constructs_read_only_requests_from_trusted_selection();
     void analysis_directories_preserve_previous_runs();
     void rejects_signed_invalid_or_oversized_briefs_data();
     void rejects_signed_invalid_or_oversized_briefs();
@@ -264,29 +269,95 @@ void TstWorkbenchResearch::rejects_unapproved_and_nested_nodes() {
     PackageFixture f;
     QVERIFY(f.valid);
     const QString node = QStringLiteral("approved-research");
-    const QHash<QString, QString> grants{{node, f.root}};
-    QVERIFY(!research::permits_node({}, 0, node, f.root));
-    QVERIFY(research::permits_node(grants, 0, node, f.root));
-    QVERIFY(!research::permits_node(grants, 0, "another-node", f.root));
-    QVERIFY(!research::permits_node(grants, 0, node, f.root + "/other"));
-    QVERIFY(!research::permits_node(grants, 1, node, f.root));
-    QVERIFY(!research::permits_node(grants, -1, node, f.root));
+    const auto agent = ca::AgentKind::Codex;
+    const research::ResearchGrants grants{{node, {f.root, agent}}};
+    QVERIFY(!research::permits_node({}, 0, node, f.root, agent));
+    QVERIFY(research::permits_node(grants, 0, node, f.root, agent));
+    QVERIFY(!research::permits_node(grants, 0, "another-node", f.root, agent));
+    QVERIFY(!research::permits_node(grants, 0, node, f.root + "/other", agent));
+    QVERIFY(!research::permits_node(grants, 1, node, f.root, agent));
+    QVERIFY(!research::permits_node(grants, -1, node, f.root, agent));
+    QVERIFY(!research::permits_node({{node, {"relative/root", agent}}}, 0, node, "relative/root", agent));
+    const QString expression_root = f.root + "/{{input.package}}";
+    QVERIFY(!research::permits_node({{node, {expression_root, agent}}}, 0, node, expression_root, agent));
 }
-void TstWorkbenchResearch::constructs_only_read_only_codex_requests() {
+void TstWorkbenchResearch::keeps_legacy_codex_and_accepts_supported_agents() {
+    const auto legacy = research::configured_agent({});
+    QVERIFY(legacy.has_value());
+    QCOMPARE(*legacy, ca::AgentKind::Codex);
+    const auto codex = research::configured_agent({{"agent", "codex"}});
+    const auto claude = research::configured_agent({{"agent", "claude"}});
+    QVERIFY(codex.has_value());
+    QVERIFY(claude.has_value());
+    QCOMPARE(*codex, ca::AgentKind::Codex);
+    QCOMPARE(*claude, ca::AgentKind::Claude);
+}
+void TstWorkbenchResearch::rejects_unknown_or_dynamic_agents_data() {
+    QTest::addColumn<QJsonValue>("value");
+    QTest::newRow("unsupported-adapter") << QJsonValue("opencode");
+    QTest::newRow("executable") << QJsonValue("/usr/local/bin/claude");
+    QTest::newRow("arguments") << QJsonValue("claude --dangerously-skip-permissions");
+    QTest::newRow("template") << QJsonValue("{{input.agent}}");
+    QTest::newRow("case") << QJsonValue("Claude");
+    QTest::newRow("whitespace") << QJsonValue(" claude ");
+    QTest::newRow("empty") << QJsonValue("");
+    QTest::newRow("null") << QJsonValue(QJsonValue::Null);
+    QTest::newRow("boolean") << QJsonValue(true);
+    QTest::newRow("number") << QJsonValue(0);
+    QTest::newRow("object") << QJsonValue(QJsonObject{{"agent", "claude"}});
+    QTest::newRow("array") << QJsonValue(QJsonArray{"claude"});
+}
+void TstWorkbenchResearch::rejects_unknown_or_dynamic_agents() {
+    QFETCH(QJsonValue, value);
+    QVERIFY(!research::configured_agent({{"agent", value}}).has_value());
+}
+void TstWorkbenchResearch::binds_confirmation_to_the_selected_agent() {
     PackageFixture f;
     QVERIFY(f.valid);
-    f.collection.insert("agent", "claude");
-    f.collection.insert("mode", "workspace_edits");
-    f.collection.insert("use_fincept_tools", true);
-    f.collection.insert("model", "unapproved-model");
+    const QString node = QStringLiteral("approved-research");
+    const research::ResearchGrants codex_grant{{node, {f.root, ca::AgentKind::Codex}}};
+    const research::ResearchGrants claude_grant{{node, {f.root, ca::AgentKind::Claude}}};
+    QVERIFY(research::permits_node(codex_grant, 0, node, f.root, ca::AgentKind::Codex));
+    QVERIFY(!research::permits_node(codex_grant, 0, node, f.root, ca::AgentKind::Claude));
+    QVERIFY(research::permits_node(claude_grant, 0, node, f.root, ca::AgentKind::Claude));
+    QVERIFY(!research::permits_node(claude_grant, 0, node, f.root, ca::AgentKind::Codex));
+}
+void TstWorkbenchResearch::constructs_read_only_requests_from_trusted_selection_data() {
+    QTest::addColumn<QString>("selected_agent");
+    QTest::newRow("codex") << QStringLiteral("codex");
+    QTest::newRow("claude") << QStringLiteral("claude");
+}
+void TstWorkbenchResearch::constructs_read_only_requests_from_trusted_selection() {
+    QFETCH(QString, selected_agent);
+    PackageFixture f;
+    QVERIFY(f.valid);
+    // Even re-signed evidence/metadata cannot override the locally approved
+    // account, model or permissions. Unsupported option fields stay inert.
+    const QString injected_agent = selected_agent == "codex" ? "claude" : "codex";
+    const QJsonObject overrides{{"agent", injected_agent}, {"mode", "workspace_edits"},
+                               {"use_fincept_tools", true}, {"model", "unapproved-model"},
+                               {"research_tool_profile", "all-tools"}, {"max_budget_usd", 999}};
+    for (auto it = overrides.begin(); it != overrides.end(); ++it) {
+        f.collection.insert(it.key(), it.value());
+        f.manifest.insert(it.key(), it.value());
+        f.evidence.insert(it.key(), it.value());
+    }
+    QVERIFY(f.publish());
     const auto result = research::validate_package(f.root, f.collection);
     QVERIFY2(result.ok(), qPrintable(result.error));
     const QString directory = research::analysis_directory(result.package, QUuid::createUuid());
-    const auto request = research::make_run_request(result.package, directory);
-    QCOMPARE(request.agent, ca::AgentKind::Codex);
+    QJsonObject node_parameters = overrides;
+    node_parameters.insert("agent", selected_agent);
+    const auto approved_agent = research::configured_agent(node_parameters);
+    QVERIFY(approved_agent.has_value());
+    const auto request = research::make_run_request(result.package, directory, *approved_agent);
+    QCOMPARE(request.agent, *approved_agent);
     QCOMPARE(request.mode, ca::RunMode::Analysis);
     QVERIFY(!request.use_fincept_tools);
-    QVERIFY(request.model.isEmpty());
+    QCOMPARE(request.research_tool_profile, QStringLiteral("public-research-v1"));
+    QCOMPARE(request.model, selected_agent == "claude" ? QStringLiteral("claude-opus-5-5") : QString());
+    QCOMPARE(request.max_budget_usd, 0.0);
+    QCOMPARE(request.origin, QStringLiteral("workflow_research"));
     QCOMPARE(request.workdir, directory);
     QVERIFY(request.prompt.contains(result.package.prompt));
     QVERIFY(request.prompt.contains(result.package.evidence_path));

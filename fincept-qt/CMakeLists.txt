@@ -1030,6 +1030,7 @@ set(STORAGE_SOURCES
     src/storage/sqlite/migrations/v051_drop_duplicate_indexes.cpp
     src/storage/sqlite/migrations/v052_coding_agents.cpp
     src/storage/sqlite/migrations/v053_instrument_indexes.cpp
+    src/storage/sqlite/migrations/v054_research_tool_profile.cpp
 
     # Historical OHLCV data store (Historify, Phase 3 §13)
     src/storage/HistoricalDataStore.cpp
@@ -2630,6 +2631,7 @@ set_source_files_properties(
     src/storage/sqlite/migrations/v052_coding_agents.cpp
     # v053: same reasoning as v051.
     src/storage/sqlite/migrations/v053_instrument_indexes.cpp
+    src/storage/sqlite/migrations/v054_research_tool_profile.cpp
     # Polymarket screen files — each defines static fmt_* helpers in same namespace
     src/screens/polymarket/PolymarketScreen.cpp
     src/screens/polymarket/PolymarketCommandBar.cpp

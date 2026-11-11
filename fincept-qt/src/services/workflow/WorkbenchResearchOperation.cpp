@@ -2,7 +2,9 @@
 #include "services/workflow/WorkbenchResearchPolicy.h"
 #include "services/workflow/WorkflowExecutor.h"
 #include "services/coding_agents/CodingAgentService.h"
+#include "services/coding_agents/PublicResearchTools.h"
 
+#include <QDir>
 #include <QFileInfo>
 #include <QPointer>
 #include <QTimer>
@@ -12,10 +14,10 @@ namespace research_operation_detail {
 using namespace services::coding_agents;
 class Operation final : public QObject {
   public:
-    Operation(WorkflowExecutor* owner, QString node, QString root, research::ValidatedPackage package,
+    Operation(WorkflowExecutor* owner, QString node, QString root, AgentKind agent, research::ValidatedPackage package,
               std::function<void(bool, QJsonValue, QString, research::ReportBinding)> callback)
-        : QObject(owner), owner_(owner), node_(std::move(node)), root_(std::move(root)), package_(std::move(package)),
-          callback_(std::move(callback)), service_(&CodingAgentService::instance()) {
+        : QObject(owner), owner_(owner), node_(std::move(node)), root_(std::move(root)), agent_(agent),
+          package_(std::move(package)), callback_(std::move(callback)), service_(&CodingAgentService::instance()) {
         connect(owner, &WorkflowExecutor::research_cancel_requested, this, [this]() { cancel(); });
         connect(service_, &CodingAgentService::run_finished, this, [this](const QString& id) { finished(id); });
         connect(service_, &CodingAgentService::result_file_written, this,
@@ -34,6 +36,25 @@ class Operation final : public QObject {
     }
     void start() {
         QString error;
+        // Resolve the selected CLI before consuming this package's one paid-run
+        // reservation. A missing executable must not force evidence recollection.
+        service_->refresh_cli_detection();
+        if (!service_->cli_info(agent_).installed()) {
+            reported_ = true;
+            state_.cancel();
+            callback_(false, {}, agent_display_name(agent_) +
+                                      " CLI is unavailable. Configure it in Agent Workbench, then run this package again.", {});
+            deleteLater();
+            return;
+        }
+        error = validate_research_wrappers(QDir::homePath());
+        if (!error.isEmpty()) {
+            reported_ = true;
+            state_.cancel();
+            callback_(false, {}, error, {});
+            deleteLater();
+            return;
+        }
         directory_ = research::reserve_analysis_directory(package_, &error);
         if (directory_.isEmpty()) {
             reported_ = true;
@@ -44,7 +65,7 @@ class Operation final : public QObject {
         }
         // Signals may fire synchronously if a CLI cannot launch. Bind the returned
         // ID, then inspect its current status to cover that race without restarting.
-        const QString id = service_->start_run(research::make_run_request(package_, directory_), &error);
+        const QString id = service_->start_run(research::make_run_request(package_, directory_, agent_), &error);
         if (!state_.bind(id)) {
             reported_ = true;
             if (!id.isEmpty())
@@ -54,7 +75,7 @@ class Operation final : public QObject {
             deleteLater();
             return;
         }
-        emit owner_->node_progress(node_, "Codex company research started: " + id +
+        emit owner_->node_progress(node_, agent_display_name(agent_) + " company research started: " + id +
                                           ". Waiting for this run and its saved report.");
         finished(id);
         QTimer::singleShot(45 * 60 * 1000, this, [this]() {
@@ -92,6 +113,8 @@ class Operation final : public QObject {
         reported_ = true;
         QJsonObject output{{"record_kind", "workbench_research_result"}, {"ticker", package_.ticker},
                            {"request_id", package_.request_id}, {"run_id", state_.run_id()},
+                           {"agent", agent_id(agent_)},
+                           {"research_tool_profile", QString::fromLatin1(research::kResearchToolProfile)},
                            {"evidence_sha256", package_.evidence_sha256}, {"analysis_dir", directory_},
                            {"report_path", state_.report_path()}, {"research_recommendation_completed", state_.success()},
                            {"status", state_.success() ? "completed" : "failed"},
@@ -104,6 +127,7 @@ class Operation final : public QObject {
     }
     QPointer<WorkflowExecutor> owner_;
     QString node_, root_, directory_;
+    AgentKind agent_;
     research::ValidatedPackage package_;
     std::function<void(bool, QJsonValue, QString, research::ReportBinding)> callback_;
     QPointer<CodingAgentService> service_;
@@ -113,6 +137,7 @@ class Operation final : public QObject {
 } // namespace research_operation_detail
 
 void execute_workbench_research(WorkflowExecutor* owner, const QString& node, const QString& root,
+                               services::coding_agents::AgentKind agent,
                                const QVector<QJsonValue>& inputs,
                                std::function<void(bool, QJsonValue, QString, research::ReportBinding)> callback) {
     if (inputs.size() != 1 || !inputs.first().isObject()) {
@@ -124,7 +149,7 @@ void execute_workbench_research(WorkflowExecutor* owner, const QString& node, co
         callback(false, {}, result.error, {});
         return;
     }
-    auto* operation = new research_operation_detail::Operation(owner, node, root, result.package, std::move(callback));
+    auto* operation = new research_operation_detail::Operation(owner, node, root, agent, result.package, std::move(callback));
     operation->start();
 }
 } // namespace fincept::workflow

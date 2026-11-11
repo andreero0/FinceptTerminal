@@ -17,7 +17,7 @@ constexpr const char* kCodingAgentRepoTag = "CodingAgentRepo";
 constexpr const char* kRunColumns =
     "id, title, agent, prompt, model, mode, workdir, workdir_auto, use_fincept_tools, max_budget_usd, status, "
     "created_at, started_at, finished_at, session_id, exit_code, cost_usd, input_tokens, output_tokens, final_text, "
-    "error, parent_run_id, schedule_id, origin";
+    "error, parent_run_id, schedule_id, origin, research_tool_profile";
 
 constexpr const char* kEventColumns = "seq, ts, kind, title, body, raw_json, is_error, ref_id";
 
@@ -72,6 +72,7 @@ CodingAgentRun map_run(QSqlQuery& q) {
     r.parent_run_id = q.value(21).toString();
     r.schedule_id = q.value(22).toString();
     r.origin = q.value(23).toString();
+    r.research_tool_profile = q.value(24).toString();
     return r;
 }
 
@@ -144,8 +145,9 @@ Result<void> CodingAgentRepository::upsert_run(const CodingAgentRun& r) const {
                        "session_id=excluded.session_id, exit_code=excluded.exit_code, cost_usd=excluded.cost_usd, "
                        "input_tokens=excluded.input_tokens, output_tokens=excluded.output_tokens, "
                        "final_text=excluded.final_text, error=excluded.error, parent_run_id=excluded.parent_run_id, "
-                       "schedule_id=excluded.schedule_id, origin=excluded.origin")
-            .arg(QLatin1String(kRunColumns), placeholders(24));
+                       "schedule_id=excluded.schedule_id, origin=excluded.origin, "
+                       "research_tool_profile=excluded.research_tool_profile")
+            .arg(QLatin1String(kRunColumns), placeholders(25));
     return exec_write(sql, {r.id,
                             text(r.title),
                             agent_id(r.agent),
@@ -169,7 +171,8 @@ Result<void> CodingAgentRepository::upsert_run(const CodingAgentRun& r) const {
                             text(r.error),
                             str_or_null(r.parent_run_id),
                             str_or_null(r.schedule_id),
-                            r.origin.isEmpty() ? QStringLiteral("user") : r.origin});
+                            r.origin.isEmpty() ? QStringLiteral("user") : r.origin,
+                            text(r.research_tool_profile)});
 }
 
 Result<void> CodingAgentRepository::delete_runs(const QStringList& ids) const {

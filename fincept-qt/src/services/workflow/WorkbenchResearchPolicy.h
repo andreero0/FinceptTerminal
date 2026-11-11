@@ -10,6 +10,16 @@
 namespace fincept::workflow::research {
 
 inline constexpr const char* kNodeType = "agent.workbench_research";
+inline constexpr const char* kClaudeResearchModel = "claude-opus-5-5";
+inline constexpr const char* kResearchToolProfile = "public-research-v1";
+// Only local, literal node settings choose the account. Collection/source JSON
+// cannot grant execution or change the fixed read-only research profile.
+std::optional<services::coding_agents::AgentKind> configured_agent(const QJsonObject& parameters);
+struct ExecutionGrant {
+    QString root;
+    services::coding_agents::AgentKind agent = services::coding_agents::AgentKind::Codex;
+};
+using ResearchGrants = QHash<QString, ExecutionGrant>;
 // Native-only provenance, never reconstructed from workflow/source JSON.
 struct ReportBinding {
     QString research_root, analysis_dir, report_path;
@@ -28,12 +38,13 @@ struct ValidationResult {
 };
 // These functions do not read CURRENT: the input is one immutable, hash-pinned snapshot.
 ValidationResult validate_package(const QString& research_root, const QJsonObject& collection_result);
-bool permits_node(const QHash<QString, QString>& granted_roots, int depth, const QString& node_id,
-                  const QString& configured_root);
+bool permits_node(const ResearchGrants& grants, int depth, const QString& node_id,
+                  const QString& configured_root, services::coding_agents::AgentKind configured_agent);
 QString analysis_directory(const ValidatedPackage& package, const QUuid& analysis_id);
 // A durable, exclusive reservation makes replay/retry of this package fail closed.
 QString reserve_analysis_directory(const ValidatedPackage& package, QString* error);
-services::coding_agents::RunRequest make_run_request(const ValidatedPackage& package, const QString& analysis_dir);
+services::coding_agents::RunRequest make_run_request(const ValidatedPackage& package, const QString& analysis_dir,
+                                                    services::coding_agents::AgentKind agent);
 
 // Small lifecycle state shared by production and no-model tests. Only the bound
 // child can settle this node; model success alone is not report success.

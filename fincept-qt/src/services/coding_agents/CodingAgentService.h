@@ -26,6 +26,7 @@
 //   kill-on-close job object).
 
 #include "services/coding_agents/CodingAgentTypes.h"
+#include "services/coding_agents/PublicResearchTools.h"
 
 #include <QHash>
 #include <QObject>
@@ -165,7 +166,8 @@ class CodingAgentService : public QObject {
     void on_about_to_quit();
 
     // Processes (CodingAgentService_Process.cpp)
-    bool launch(const QString& run_id, QString* error);
+    bool launch(const QString& run_id, QString* error,
+                const std::optional<CodexResearchMcpList>& inherited_mcp = std::nullopt);
     void on_proc_started(const QString& run_id);
     void on_proc_stdout(const QString& run_id);
     void on_proc_stderr(const QString& run_id);

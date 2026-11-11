@@ -8,6 +8,7 @@
 #include "mcp/server/McpHttpServer.h"
 #include "services/coding_agents/CodingAgentLiveRun.h"
 #include "services/coding_agents/CodingAgentPrompts.h"
+#include "services/coding_agents/PublicResearchTools.h"
 #include "services/coding_agents/CodingAgentService.h"
 
 #include <QDateTime>
@@ -22,6 +23,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QTimer>
+#include <memory>
 
 #ifdef Q_OS_WIN
 #    include <windows.h>
@@ -374,7 +376,8 @@ void CodingAgentService::probe_version(AgentKind kind) {
 
 // ── Launch ───────────────────────────────────────────────────────────────────
 
-bool CodingAgentService::launch(const QString& run_id, QString* error) {
+bool CodingAgentService::launch(const QString& run_id, QString* error,
+                                const std::optional<CodexResearchMcpList>& inherited_mcp) {
     auto fail = [error](const QString& message) {
         if (error)
             *error = message;
@@ -392,6 +395,84 @@ bool CodingAgentService::launch(const QString& run_id, QString* error) {
                         .arg(agent_name, install_guide_url(it->agent)));
     if (!QDir().mkpath(it->workdir))
         return fail(QStringLiteral("Cannot create the working folder %1").arg(QDir::toNativeSeparators(it->workdir)));
+
+    const bool public_research = !it->research_tool_profile.isEmpty();
+    if (public_research) {
+        const QString profile_error = validate_research_profile(it->research_tool_profile, it->mode, it->use_fincept_tools);
+        if (!profile_error.isEmpty()) return fail(profile_error);
+        const QString availability_error = validate_research_wrappers(QDir::homePath());
+        if (!availability_error.isEmpty()) return fail(availability_error);
+    }
+    if (public_research && it->agent == AgentKind::Codex && !inherited_mcp.has_value()) {
+        // Discover effective config asynchronously in this exact workdir. Count
+        // this preflight as a running slot; Stop/timeout owns its process group.
+        const LaunchSpec preflight = make_launch_spec(cli, {QStringLiteral("mcp"), QStringLiteral("list"),
+                                                          QStringLiteral("--json")});
+        if (!preflight.error.isEmpty()) return fail(preflight.error);
+        auto* live = new LiveRun;
+        auto* proc = new QProcess(this);
+        auto* timer = new QTimer(this);
+        live->run_id = run_id; live->agent = it->agent; live->proc = proc; live->watchdog = timer;
+        proc->setWorkingDirectory(it->workdir);
+        proc->setProcessEnvironment(child_environment(cli, {}));
+        proc->setProcessChannelMode(QProcess::SeparateChannels);
+#ifndef Q_OS_WIN
+        proc->setUnixProcessParameters(QProcess::UnixProcessFlag::CreateNewSession);
+#endif
+        apply_launch_spec(proc, preflight);
+        auto metadata = std::make_shared<QByteArray>();
+        auto overflow = std::make_shared<bool>(false);
+        connect(proc, &QProcess::readyReadStandardOutput, this, [this, run_id, proc, metadata, overflow]() {
+            const QByteArray chunk = proc->readAllStandardOutput();
+            if (chunk.size() > 1024 * 1024 - metadata->size()) {
+                *overflow = true;
+                if (auto* l = live_.value(run_id)) kill_tree(l);
+                return;
+            }
+            metadata->append(chunk);
+        });
+        connect(proc, &QProcess::readyReadStandardError, this, [proc]() { proc->readAllStandardError(); });
+        timer->setSingleShot(true);
+        connect(timer, &QTimer::timeout, this, [this, run_id]() {
+            if (auto* l = live_.value(run_id)) { l->timed_out = true; kill_tree(l); }
+        });
+        connect(proc, &QProcess::started, this, [this, run_id]() {
+            if (auto* l = live_.value(run_id)) l->pid = l->proc->processId();
+        });
+        connect(proc, &QProcess::errorOccurred, this, [this, run_id](QProcess::ProcessError e) {
+            if (e == QProcess::FailedToStart)
+                finish_run(run_id, RunStatus::Failed, QStringLiteral("Could not inspect Codex research tool configuration."));
+        });
+        connect(proc, &QProcess::finished, this, [this, run_id, metadata, overflow](int code, QProcess::ExitStatus status) {
+            auto* l = live_.value(run_id);
+            if (!l) return;
+            if (l->stop_requested || l->timed_out) {
+                finish_run(run_id, l->stop_requested ? RunStatus::Cancelled : RunStatus::Failed,
+                           QStringLiteral("Research tool configuration check stopped."));
+                return;
+            }
+            const auto names = !*overflow ? codex_mcp_names(*metadata) : std::nullopt;
+            if (code != 0 || status != QProcess::NormalExit || !names) {
+                finish_run(run_id, RunStatus::Failed, QStringLiteral("Could not isolate Codex MCP configuration. "
+                    "The CLI must return a server list with simple names (letters, digits, underscores or hyphens)."));
+                return;
+            }
+            cleanup_live(run_id, false);
+            if (shutting_down_) { finish_run(run_id, RunStatus::Interrupted, QStringLiteral("Terminal shutting down.")); return; }
+            QString launch_error;
+            if (!launch(run_id, &launch_error, names)) finish_run(run_id, RunStatus::Failed, launch_error);
+        });
+        live_.insert(run_id, live);
+        it->status = RunStatus::Running;
+        it->started_at_ms = QDateTime::currentMSecsSinceEpoch();
+        persist_run(run_id);
+        emit run_updated(run_id);
+        record_status(run_id, QStringLiteral("Checking public research tools"),
+                      QStringLiteral("Preparing Exa, You.com/YDC and Bright Data; other MCP services are disabled for this run."));
+        timer->start(15000);
+        proc->start();
+        return true;
+    }
 
     const bool resume = !it->parent_run_id.isEmpty() && !it->session_id.isEmpty();
     static const QRegularExpression session_rx(QStringLiteral("^[A-Za-z0-9_-]{1,128}$"));
@@ -437,11 +518,19 @@ bool CodingAgentService::launch(const QString& run_id, QString* error) {
         }
     }
 
+    if (public_research) {
+        if (it->agent == AgentKind::Claude)
+            claude_servers = claude_public_research_servers(QDir::homePath());
+        else
+            codex_overrides = codex_public_research_overrides(QDir::homePath(), *inherited_mcp);
+    }
+
     // ── System context ───────────────────────────────────────────────────────
     SystemPromptContext ctx;
     ctx.agent = it->agent;
     ctx.mode = it->mode;
     ctx.tools_enabled = it->use_fincept_tools;
+    ctx.public_research_tools = public_research;
     ctx.mcp_server_name = server_name;
     ctx.workdir = QDir::toNativeSeparators(it->workdir);
     ctx.now = QDateTime::currentDateTime();
@@ -470,15 +559,24 @@ bool CodingAgentService::launch(const QString& run_id, QString* error) {
                 return fail(QStringLiteral("Cannot write the MCP configuration file: %1").arg(f.errorString()));
             args << QStringLiteral("--mcp-config") << mcp_config_path;
         }
-        args << QStringLiteral("--strict-mcp-config"); // only the terminal's server, never the user's others
+        args << QStringLiteral("--strict-mcp-config"); // only the supplied run-local servers
+        if (public_research) {
+            args << QStringLiteral("--restricted");
+            // Native research runs live in package/analysis-UUID. Permit the
+            // bound package's archived evidence; all file tools remain read-only.
+            args << QStringLiteral("--add-dir") << QFileInfo(it->workdir).dir().absolutePath();
+        }
         QStringList builtins = {QStringLiteral("Read"), QStringLiteral("Grep"), QStringLiteral("Glob"),
                                 QStringLiteral("WebSearch"), QStringLiteral("WebFetch")};
         if (it->mode == RunMode::WorkspaceEdits)
             builtins << QStringLiteral("Edit") << QStringLiteral("Write");
         args << QStringLiteral("--tools") << builtins.join(QLatin1Char(','));
         QStringList allowed;
-        for (const auto& name : claude_servers.keys())
-            allowed << QStringLiteral("mcp__%1__*").arg(name);
+        if (public_research)
+            allowed = claude_public_research_allowed_tools();
+        else
+            for (const auto& name : claude_servers.keys())
+                allowed << QStringLiteral("mcp__%1__*").arg(name);
         allowed << builtins;
         args << QStringLiteral("--allowedTools") << allowed.join(QLatin1Char(','));
         shown_system_prompt = cli.via_cmd_shim ? cmd_safe_text(system_prompt) : system_prompt;

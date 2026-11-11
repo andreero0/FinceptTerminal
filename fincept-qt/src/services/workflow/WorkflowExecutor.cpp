@@ -729,11 +729,23 @@ void WorkflowExecutor::launch_single_node(const QString& node_id) {
         return;
     }
 
-    if (nd.type == QLatin1String(research::kNodeType) &&
-        !research::permits_node(research_grants_, depth_, node_id, node_params.value("research_root").toString())) {
-        fail_without_running(node_id, "Workbench Research requires confirmation from this visible Node Editor run. "
-                                      "Headless, scheduled and nested research nodes are not authorized.");
-        return;
+    std::optional<services::coding_agents::AgentKind> research_agent;
+    if (nd.type == QLatin1String(research::kNodeType)) {
+        // Re-check the literal settings, not values substituted from upstream
+        // evidence. The grant binds the same account and root shown by the UI.
+        research_agent = research::configured_agent(nd.parameters);
+        const auto resolved_agent = research::configured_agent(node_params);
+        if (!research_agent || !resolved_agent || *research_agent != *resolved_agent) {
+            fail_without_running(node_id, "Research Agent must be a literal codex or claude selection.");
+            return;
+        }
+        if (!research::permits_node(research_grants_, depth_, node_id,
+                                    node_params.value("research_root").toString(), *research_agent)) {
+            fail_without_running(node_id, "Workbench Research requires confirmation for this agent and evidence root "
+                                          "from the visible Node Editor run. Headless, scheduled and nested research "
+                                          "nodes are not authorized.");
+            return;
+        }
     }
 
     emit node_started(node_id);
@@ -768,7 +780,7 @@ void WorkflowExecutor::launch_single_node(const QString& node_id) {
                 Qt::QueuedConnection);
         };
         if (nd.type == QLatin1String(research::kNodeType))
-            execute_workbench_research(this, node_id, node_params.value("research_root").toString(), inputs,
+            execute_workbench_research(this, node_id, node_params.value("research_root").toString(), *research_agent, inputs,
                                        std::move(complete));
         else
             type_def->execute(node_params, inputs, [complete = std::move(complete)](bool ok, QJsonValue data, QString error) {
