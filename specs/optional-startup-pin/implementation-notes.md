@@ -17,3 +17,11 @@ Most likely to be revisited: offline startup still asks for the PIN.
 Edge cases: 6 groups recorded above, including the reviewed sibling-window regression.
 Validation: 25 focused QtTest cases pass; independent wiring review has no remaining blockers. Real widget/restart checks remain pending.
 Read first next session: StartupPinPolicy.h, WindowFrame_Auth.cpp and this note.
+
+## Package verification
+
+- Full application build completed with two workers using the pinned Qt 6.8.3 kit. Final CMake test targets passed: 25 startup policy cases plus 128 research cases.
+- Package executable SHA-256: 74da5f5e067f6261cf089e593a39b698ee83b2ca6eafaa4ff93e81134768ba92. Repaired QtGui/Cocoa components are byte-identical to the installed app. All 42 Mach-O dependency/rpath checks and deep strict signature verification passed.
+- Packaged --selftest-list startup smoke passed in a disposable profile. Existing profile manifest entries were preserved; temporary test data moved to Trash.
+- Research update archive exactly matches all 1,351 installed files/symlinks and serves as rollback. The current app has not yet been replaced by this PIN package.
+- Private draft PR4 created. Actual setting change and runtime reopening/manual-lock checks still pending action-time consent.
