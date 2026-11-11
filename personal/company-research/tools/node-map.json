@@ -1,0 +1,87 @@
+{
+  "start": {
+    "id": "ae13641f-cbe4-5047-b28b-72ed6f7c6ea7",
+    "name": "Start company research",
+    "type": "trigger.manual"
+  },
+  "ticker": {
+    "id": "4e03c805-d9f3-5e58-ac4b-43f0197d2db6",
+    "name": "ENTER TICKER HERE",
+    "type": "core.set"
+  },
+  "config": {
+    "id": "51c8d3a0-104f-5f0f-9ce8-76eb97a3e91f",
+    "name": "Bind a fresh research request",
+    "type": "utility.code"
+  },
+  "identity": {
+    "id": "d03c30d3-7cb4-5227-b6ad-377d3ea51421",
+    "name": "Verify SEC issuer and choose filing route",
+    "type": "utility.code"
+  },
+  "filings": {
+    "id": "6589f728-3411-5082-ac2e-18faae9bfc2e",
+    "name": "Read annual / registration documents and events",
+    "type": "utility.code"
+  },
+  "market": {
+    "id": "41a193a5-6da1-5b62-b23d-5da9e16a22c7",
+    "name": "Check price, profile and statement availability",
+    "type": "utility.code"
+  },
+  "metrics": {
+    "id": "fedead59-e461-5847-aa41-fc76d300b690",
+    "name": "Read applicable SEC financial metrics",
+    "type": "utility.code"
+  },
+  "batch1": {
+    "id": "186e399f-0bfa-58ff-98c1-179d739ff412",
+    "name": "Primary company evidence complete",
+    "type": "control.merge"
+  },
+  "next_batch": {
+    "id": "ac20f4f4-2655-5fcd-a96e-8afa376ae9ac",
+    "name": "Continue with verified issuer identity",
+    "type": "utility.code"
+  },
+  "news": {
+    "id": "6da7b23c-58ec-5b7f-bd6f-83dfbfa77596",
+    "name": "Discover current news by verified company name",
+    "type": "utility.code"
+  },
+  "macro": {
+    "id": "e2cf2e73-c9df-5682-b982-bd630d5ffa31",
+    "name": "Read rates, yield curve and inflation",
+    "type": "utility.code"
+  },
+  "peers": {
+    "id": "c235cec5-b4c6-54a1-9ed5-b281a969a42a",
+    "name": "Discover industry peer candidates",
+    "type": "utility.code"
+  },
+  "batch2": {
+    "id": "0b009bb0-ac67-5a3f-b411-21bf5a6eae6b",
+    "name": "News, macro and peer coverage complete",
+    "type": "control.merge"
+  },
+  "all_sources": {
+    "id": "68f49b03-62f6-5bc6-8b38-47911f3debea",
+    "name": "Combine issuer and research evidence",
+    "type": "control.merge"
+  },
+  "assemble": {
+    "id": "8b5a7b0c-0ba1-5708-9935-51bbec151771",
+    "name": "Check meaningful data and archive coverage",
+    "type": "utility.code"
+  },
+  "finalize": {
+    "id": "00f4da5c-51d9-59cc-b98d-b15d264c5c5a",
+    "name": "Prepare bound company-specific research brief",
+    "type": "utility.code"
+  },
+  "research": {
+    "id": "cd9b98ff-8744-58d9-8cac-45f0569abe15",
+    "name": "Research company and save report",
+    "type": "agent.workbench_research"
+  }
+}
