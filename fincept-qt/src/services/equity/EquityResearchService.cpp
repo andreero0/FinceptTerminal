@@ -186,19 +186,6 @@ bool equity_svc_inflight_busy(const QHash<QString, qint64>& inflight, const QStr
 
 } // namespace
 
-// ── Singleton ─────────────────────────────────────────────────────────────────
-EquityResearchService& EquityResearchService::instance() {
-    static EquityResearchService inst;
-    return inst;
-}
-
-EquityResearchService::EquityResearchService(QObject* parent) : QObject(parent) {
-    search_debounce_ = new QTimer(this);
-    search_debounce_->setSingleShot(true);
-    search_debounce_->setInterval(kDebounceMs);
-    connect(search_debounce_, &QTimer::timeout, this, [this]() { search_symbols(pending_query_); });
-}
-
 // ── Python helper ─────────────────────────────────────────────────────────────
 void EquityResearchService::run_python(const QString& script, const QStringList& args,
                                        std::function<void(bool, const QString&)> cb) {

@@ -148,3 +148,9 @@ add_executable(research_profile_config
 target_link_libraries(research_profile_config PRIVATE Qt6::Core)
 target_include_directories(research_profile_config PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_target_properties(research_profile_config PROPERTIES UNITY_BUILD OFF FOLDER "tests")
+
+# Real equity service lifecycle and MCP dispatch; synthetic signals, no providers/network/database.
+fincept_add_test(tst_equity_service_thread
+    tst_equity_service_thread.cpp
+    "${PROJECT_SOURCE_DIR}/src/services/equity/EquityResearchServiceLifecycle.cpp"
+    "${PROJECT_SOURCE_DIR}/src/services/equity/EquityResearchService.h")

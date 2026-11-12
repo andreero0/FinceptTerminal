@@ -1349,6 +1349,7 @@ set(SERVICE_SOURCES
     src/services/dbnomics/DBnomicsService.cpp
     src/services/gov_data/GovDataService.cpp
     src/services/equity/EquityResearchService.cpp
+    src/services/equity/EquityResearchServiceLifecycle.cpp
     src/services/equity/EquityResearchService_Ext.cpp
     src/services/equity/EquityValuationModels.cpp
     src/services/equity/SecFilingsService.cpp
@@ -4375,3 +4376,6 @@ if(FINCEPT_BUILD_TESTS)
             "available via the --selftest-* flags on the main binary.")
     endif()
 endif()
+
+# Keep the new testable lifecycle leaf out of unity batches; existing source grouping stays stable.
+set_source_files_properties(src/services/equity/EquityResearchServiceLifecycle.cpp PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
