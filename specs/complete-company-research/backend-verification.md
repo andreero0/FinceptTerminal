@@ -19,3 +19,6 @@ The relevant public Fincept catalogue includes SEC issuer metadata/filings/prosp
 - FRED Macro Dashboards requires a missing FRED_API_KEY; no key/account provisioned. Public keyless Fed and FRED-CSV connectors work. Yield curve requestedNovember10 returnedNovember9 observations; preserve observation dates and decimal rate units.
 - Existing ma_dcf adapter silently assumes EBIT85%EBITDA (or15%revenue), tax21%, capex=depreciation and working-capital change0. Its output cannot validate ANT economics. Use the separately checked explicit-cash-flow calculator and sourced assumptions.
 - SEC pages larger than20MiB fail clearly. Pages over2M extracted characters require paging and consistent complete-document hashes. This is text extraction, not an audit of financial facts; downstream calculations still require source/table reconciliation.
+
+
+Final installed verification on November12 supersedes the initial deployment-status gaps above: PLTR/MSFT profiles and peer comparison returned successfully after the cold-thread service repair. SEC full filing content was exercised in the live research run; the date-filter and empty-result fixes subsequently passed live checks. The actual filing data list, rather than a generic metadata row count, determines availability. The focused Python suite now passes49 cases.

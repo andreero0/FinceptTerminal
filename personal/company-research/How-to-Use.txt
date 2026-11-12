@@ -1,8 +1,10 @@
 COMPANY RESEARCH — AUTOMATIC RESEARCH FROM NODES
 
-CURRENT STATUS — 11 NOVEMBER 2026
+CURRENT STATUS — 12 NOVEMBER 2026
 
-The v9 update is built and tested, pending installation approval and a fresh ANT report. It adds relevant public Fincept data to Exa, You.com Finance and Bright Data; repairs full SEC filing retrieval, company-name news and CPI comparisons; and requires independently reproducible valuation calculations. Prior reports remain preserved.
+The v9 update is installed. ANT completed through Nodes and was corrected after independent source and arithmetic review. Actual research used Fincept, Exa, one You.com Finance deep task and Bright Data. Profile/peer timeouts, SEC filing retrieval/date filters/empty results, and CPI comparisons were repaired and tested. The six ANT valuation calculations reconcile; their growth and spending assumptions remain conditional. Prior reports and full draft history are preserved.
+
+For this completed ANT case, open outputs/ANT-Reviewed-Report-2026-11-11.md. The existing analysis-folder RESULT.md also contains the clean reviewed version; earlier drafts are preserved separately as RESULT-HISTORY-before-final-review.md. Research remains dated November 11, with separately dated November 12 operational checks.
 
 HOW TO RUN THE UPDATED WORKFLOW
 
@@ -19,7 +21,7 @@ After choosing an agent, the ticker is the only input you normally change. The w
 
 WHICH RESEARCH SERVICES DO WHAT?
 
-Fincept supplies verified issuer identity, full annual or registration filings, available statements/financial facts, company news, rates/inflation and applicable market/peer data. Empty provider responses are marked empty; unsupported resources remain visible as gaps. Exa discovers relevant filings, company pages, industry evidence and reporting. You.com/YDC Finance produces cited financial research covering statements, valuation, markets and macroeconomics. Exa/YDC page retrieval and Bright Data extraction help read original public documents. The agent must check important claims against those original sources; a generated financial report is not proof by itself.
+Fincept supplies verified issuer identity, full annual or registration filings, available statements/financial facts, company news, rates/inflation and applicable market/peer data. Empty provider responses are marked empty; unsupported resources remain visible as gaps. Exa discovers relevant filings, company pages, industry evidence and reporting. You.com/YDC Finance produces cited financial research covering statements, valuation, markets and macroeconomics. This configured profile requires a useful Bright Data original-page verification or an explicit failed/unavailable record; Exa/YDC page retrieval can supplement it. The agent must check important claims against those original sources; a generated financial report is not proof by itself.
 
 The brief prefers these services over ordinary web search. If a service is unavailable or lacks coverage, the report must say so and identify the fallback. It should include a tools-used ledger showing what actually ran, for what purpose, and whether it succeeded. Configured does not mean used, and used does not mean every claim was verified.
 
@@ -51,7 +53,7 @@ Automatic execution in Fincept currently has native adapters for Codex and Claud
 
 STATUS, STOPPING AND SAVED REPORTS
 
-A successful collection means the data stage finished. The report is ready only when the final research step succeeds. Check its ticker, evidence date, tools-used ledger and stated gaps. A failed or stopped run is not a completed report.
+A successful collection means the data stage finished. The final research step must succeed and save a report. A green execution status alone does not validate its financial claims. Check its ticker, evidence date, tools-used ledger and stated gaps. A failed or stopped run is not a completed report.
 
 Stop in Nodes requests cancellation of the child research run started by that workflow. It should not cancel unrelated Workbench sessions. Live cancellation verification remains pending for this update.
 
