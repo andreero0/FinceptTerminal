@@ -223,12 +223,14 @@ class SECDataWrapper:
                 form_types = [ft.upper().strip() for ft in form_type.split(',')]
                 filings_df = filings_df[filings_df['form'].isin(form_types)]
 
+            # Submissions dates are ISO strings. Keep the shared SEC query-date
+            # formatter unchanged, but validate and normalize this comparison.
             if start_date:
-                start_formatted = self._format_date(start_date)
+                start_formatted = datetime.strptime(self._format_date(start_date), '%Y%m%d').strftime('%Y-%m-%d')
                 filings_df = filings_df[filings_df['filingDate'] >= start_formatted]
 
             if end_date:
-                end_formatted = self._format_date(end_date)
+                end_formatted = datetime.strptime(self._format_date(end_date), '%Y%m%d').strftime('%Y-%m-%d')
                 filings_df = filings_df[filings_df['filingDate'] <= end_formatted]
 
             # Sort by filing date (most recent first)
@@ -238,28 +240,19 @@ class SECDataWrapper:
             if limit and limit > 0:
                 filings_df = filings_df.head(limit)
 
-            # Format URLs
+            # Build URLs from actual records. Empty DataFrame.apply can return
+            # another frame whose column names become fabricated rows on concat.
             base_url = f"{self.base_url}/Archives/edgar/data/{str(int(normalized_cik))}/"
-
-            def format_urls(row):
-                accession = row['accessionNumber']
+            filings_list = filings_df.to_dict('records')
+            for filing in filings_list:
+                accession = filing['accessionNumber']
                 accession_clean = accession.replace('-', '')
-                primary_doc = row['primaryDocument']
-
-                return {
+                primary_doc = filing['primaryDocument']
+                filing.update({
                     'filing_url': f"{base_url}{accession_clean}/{primary_doc}",
                     'complete_submission_url': f"{base_url}{accession}.txt",
                     'filing_detail_url': f"{base_url}{accession}-index.htm"
-                }
-
-            url_data = filings_df.apply(format_urls, axis=1)
-            url_df = pd.DataFrame(list(url_data))
-
-            # Combine data
-            filings_df = pd.concat([filings_df.reset_index(drop=True), url_df], axis=1)
-
-            # Convert to list of dictionaries
-            filings_list = filings_df.to_dict('records')
+                })
 
             return {
                 "success": True,

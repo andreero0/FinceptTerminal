@@ -113,6 +113,73 @@ class BackendTests(unittest.TestCase):
         fetch.assert_called_once_with(URL,100,200)
         self.assertTrue(json.loads(output.getvalue())["success"])
 
+    def test_company_filings_date_filters_are_inclusive_and_format_independent(self):
+        import sec_data
+        recent={
+            "accessionNumber":["0000000001-26-000001","0000000001-26-000002","0000000001-26-000003"],
+            "filingDate":["2026-11-09","2026-11-10","2026-11-12"],
+            "form":["S-1","S-1/A","S-1/A"],
+            "primaryDocument":["first.htm","amendment.htm","later.htm"]}
+        cases=[("2026-11-10","",["2026-11-12","2026-11-10"]),
+               ("","2026-11-10",["2026-11-10","2026-11-09"]),
+               ("2026-11-10","2026-11-10",["2026-11-10"]),
+               ("20261110","20261110",["2026-11-10"])]
+        for start,end,expected in cases:
+            with self.subTest(start=start,end=end):
+                wrapper=sec_data.SECDataWrapper()
+                with patch.object(wrapper,"_make_request",return_value={"filings":{"recent":recent}}) as fetch:
+                    result=wrapper.get_company_filings(cik="1",start_date=start,end_date=end,limit=10)
+                self.assertTrue(result["success"],result)
+                self.assertEqual([row["filingDate"] for row in result["data"]],expected)
+                fetch.assert_called_once_with("https://data.sec.gov/submissions/CIK0000000001.json")
+                json.dumps(result,allow_nan=False)
+
+    def test_company_filings_empty_results_never_fabricate_column_rows(self):
+        import sec_data
+        one={"accessionNumber":["0000000001-26-000001"],"filingDate":["2026-11-10"],
+             "form":["S-1/A"],"primaryDocument":["amendment.htm"]}
+        cases=[(one,{"start_date":"2026-11-12"}), (one,{"form_type":"10-K"}),
+               ({key:[] for key in one},{})]
+        for recent,filters in cases:
+            with self.subTest(filters=filters,empty_source=not recent["filingDate"]):
+                wrapper=sec_data.SECDataWrapper()
+                with patch.object(wrapper,"_make_request",return_value={"filings":{"recent":recent}}):
+                    result=wrapper.get_company_filings(cik="1",**filters)
+                self.assertTrue(result["success"],result)
+                self.assertEqual(result["data"],[])
+                json.dumps(result,allow_nan=False)
+
+    def test_company_filings_invalid_date_is_an_explicit_error(self):
+        import sec_data
+        recent={"accessionNumber":["0000000001-26-000001"],"filingDate":["2026-11-10"],
+                "form":["S-1/A"],"primaryDocument":["amendment.htm"]}
+        for filters in [{"start_date":"2026-02-30"},{"end_date":"not-a-date"}]:
+            with self.subTest(filters=filters):
+                wrapper=sec_data.SECDataWrapper()
+                with patch.object(wrapper,"_make_request",return_value={"filings":{"recent":recent}}):
+                    result=wrapper.get_company_filings(cik="1",**filters)
+                self.assertIn("error",result)
+                self.assertEqual(result["error"]["endpoint"],"company_filings")
+                self.assertNotIn("data",result)
+
+    def test_company_filings_preserves_records_urls_sorting_and_limit(self):
+        import sec_data
+        recent={"accessionNumber":["0000000001-26-000001","0000000001-26-000002"],
+                "filingDate":["2026-11-09","2026-11-10"],"form":["S-1","S-1/A"],
+                "primaryDocument":["first.htm","amendment.htm"]}
+        wrapper=sec_data.SECDataWrapper()
+        with patch.object(wrapper,"_make_request",return_value={"filings":{"recent":recent}}):
+            result=wrapper.get_company_filings(cik="1",start_date="",end_date="",limit=1)
+        self.assertTrue(result["success"],result)
+        self.assertEqual(len(result["data"]),1)
+        row=result["data"][0]
+        self.assertEqual(row["accessionNumber"],"0000000001-26-000002")
+        self.assertEqual(row["filing_url"],"https://www.sec.gov/Archives/edgar/data/1/000000000126000002/amendment.htm")
+        self.assertEqual(row["complete_submission_url"],"https://www.sec.gov/Archives/edgar/data/1/0000000001-26-000002.txt")
+        self.assertEqual(row["filing_detail_url"],"https://www.sec.gov/Archives/edgar/data/1/0000000001-26-000002-index.htm")
+        self.assertEqual(result["parameters"],{"symbol":None,"cik":"1","form_type":None,
+                                               "start_date":"","end_date":"","limit":1})
+
     def test_http_error_is_failure(self):
         result=sec.fetch_filing_content(URL,session=Session(Response(status=403)))
         self.assertFalse(result["success"])
