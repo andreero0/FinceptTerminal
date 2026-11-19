@@ -1,0 +1,12 @@
+started C pid 92191
+started T pid 92199
+started M pid 92207
+started X pid 92223
+started G pid 92238
+C exit 0 at 17:56:54, 6596 bytes
+T exit 0 at 17:56:54, 6389 bytes
+M exit 0 at 17:56:54, 6848 bytes
+X exit 0 at 17:57:22, 10080 bytes
+G exit 0 at 18:08:18, 6192 bytes
+all seats done
+rc=0

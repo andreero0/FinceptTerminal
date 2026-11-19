@@ -1,0 +1,12 @@
+started C pid 80569
+started T pid 80579
+started M pid 80585
+started X pid 80593
+started G pid 80601
+C exit 0 at 17:52:48, 6 bytes
+T exit 0 at 17:52:48, 6 bytes
+M exit 0 at 17:52:52, 6 bytes
+X exit 0 at 17:52:54, 6 bytes
+G exit 0 at 17:52:57, 6 bytes
+all seats done
+rc=0

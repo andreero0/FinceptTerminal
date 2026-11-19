@@ -1,0 +1,1 @@
+Cleaning 2026-11-19 ~18:36 ET: grep for model/lab self-identification (gpt|gemini|grok|codex|composer|cursor|xai|moonshot|kimi|terra|astra|'I am a'|language model) found none; no Oz tool chatter (no Oz seats). Answers copied unchanged.
