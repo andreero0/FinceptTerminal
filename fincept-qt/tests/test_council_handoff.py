@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 from types import SimpleNamespace
 import unittest
+import uuid
 from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location('council_handoff', Path(__file__).resolve().parents[1] / 'scripts/council_handoff.py')
@@ -405,6 +406,47 @@ class CouncilHandoffTests(unittest.TestCase):
         with patch.object(h.os, 'kill', side_effect=ProcessLookupError), patch.object(h.os, 'killpg', side_effect=ProcessLookupError):
             result = self.adapter.status(self.analysis)
         self.assertTrue(result['cleanup_pending']); self.assertTrue(extra.exists())
+
+
+class CouncilRealGitTests(unittest.TestCase):
+    def test_sparse_public_worktree_has_clean_index_and_removes_without_force(self):
+        # Use this existing repository; never create a test repo or invoke models.
+        repo = Path(__file__).resolve().parents[2]
+        probe = subprocess.run(['/usr/bin/git', '-C', str(repo), 'rev-parse', '--show-toplevel'],
+                               text=True, capture_output=True, check=False)
+        if probe.returncode:
+            self.skipTest('Real-Git regression requires the existing repository checkout')
+        adapter = h.Adapter(); adapter.repo = Path(probe.stdout.strip())
+        worktree = Path.home() / 'Dev/worktrees/FinceptTerminal' / ('council-git-test-' + str(uuid.uuid4()))
+        worktree.parent.mkdir(parents=True, exist_ok=True)
+        source_commit = adapter.git(['rev-parse', 'HEAD'])
+        try:
+            adapter.prepare_public_worktree(worktree, source_commit)
+            self.assertEqual(adapter.git(['rev-parse', 'HEAD'], cwd=worktree), source_commit)
+            self.assertEqual(adapter.git(['write-tree'], cwd=worktree),
+                             adapter.git(['rev-parse', source_commit + '^{tree}']))
+            self.assertEqual(adapter.git(['status', '--porcelain=v1'], cwd=worktree), '')
+            self.assertEqual({p.name for p in worktree.iterdir()}, {'.git'})
+            for name in ('Company-Evidence.json', 'RESEARCH-BRIEF.txt'):
+                (worktree / name).write_text('Public regression fixture\n')
+            self.assertEqual(len(adapter.git(['status', '--porcelain=v1'], cwd=worktree).splitlines()), 2)
+            for name in ('Company-Evidence.json', 'RESEARCH-BRIEF.txt'):
+                (worktree / name).unlink()
+            adapter.git(['worktree', 'remove', str(worktree)])
+            self.assertFalse(worktree.exists())
+        finally:
+            # Only exact fixture files may be removed. A failure preserves any
+            # unexpected content; there is no force removal or process killing.
+            if worktree.exists():
+                self.assertTrue({p.name for p in worktree.iterdir()}.issubset(
+                    {'.git', 'Company-Evidence.json', 'RESEARCH-BRIEF.txt'}))
+                for name in ('Company-Evidence.json', 'RESEARCH-BRIEF.txt'):
+                    if (worktree / name).exists():
+                        self.assertEqual((worktree / name).read_text(), 'Public regression fixture\n')
+                        (worktree / name).unlink()
+                adapter.git(['read-tree', '-mu', source_commit], cwd=worktree)
+                adapter.git(['worktree', 'remove', str(worktree)])
+            adapter.git(['worktree', 'prune'])
 
 
 if __name__ == '__main__':

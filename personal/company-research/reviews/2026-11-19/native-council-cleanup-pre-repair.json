@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "checked_at_epoch": 1795132241.267072,
+  "request_id": "932f75fa-d565-4bac-b59c-ff517c1d71c8",
+  "worktree": "/Users/kentrologia/Dev/worktrees/FinceptTerminal/council-932f75fa-d565-4bac-b59c-ff517c1d71c8",
+  "source_commit": "e0547dc36bf92f4db5c46602dd68d0c8f4b47230",
+  "index_empty": true,
+  "exact_all_tracked_deletions": true,
+  "tracked_deletion_count": 3462,
+  "expected_files_only": true,
+  "public_input_hashes_match": true,
+  "archive_integrity_verified": true,
+  "report_sha256": "10bcb67e59912981ebc85b06662924ae7376596b0bba83466adcb5b56ae5462c",
+  "owned_processes": [
+    {
+      "kind": "pid",
+      "id": 69825,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 69825,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 69834,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 69834,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 69844,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 69844,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 69855,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 69855,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 69866,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 69866,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 76461,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 76461,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 76471,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 76471,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 76482,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 76482,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 76491,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 76491,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 76497,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 76497,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 80569,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 80569,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 80579,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 80579,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 80585,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 80585,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 80593,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 80593,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 80601,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 80601,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 92191,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 92191,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 92199,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 92199,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 92207,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 92207,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 92223,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 92223,
+      "gone": true
+    },
+    {
+      "kind": "pid",
+      "id": 92238,
+      "gone": true
+    },
+    {
+      "kind": "pgid",
+      "id": 92238,
+      "gone": true
+    },
+    {
+      "kind": "coordinator_pid",
+      "id": 71650,
+      "gone": true
+    },
+    {
+      "kind": "coordinator_parent_pid",
+      "id": 70728,
+      "gone": true
+    },
+    {
+      "kind": "coordinator_pgid",
+      "id": 71650,
+      "gone": true
+    }
+  ],
+  "worker_receipt": {
+    "ok": true,
+    "result": {
+      "dispatchId": "ctx_959b22390955",
+      "taskId": "task_e7a2b23fc2f9",
+      "runId": "run_c2a7328bb8d4",
+      "state": "succeeded",
+      "stage": "settled",
+      "liveness": "exited",
+      "terminal": "term_41b65e84-8185-4e7a-b038-650c8f98becb",
+      "terminalState": "released",
+      "workspace": "21242459-440b-4351-bf0a-aa52db751294::/Users/kentrologia/Dev/worktrees/FinceptTerminal/council-932f75fa-d565-4bac-b59c-ff517c1d71c8",
+      "waitingOnHuman": "unknown"
+    }
+  },
+  "mutation_performed": false
+}

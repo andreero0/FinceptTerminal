@@ -1,0 +1,93 @@
+{
+  "archive_manifest": "/Users/kentrologia/Dev/backups/FinceptTerminal-council-stage05-archive-manifest-20261119T235224Z.json",
+  "created_at_utc": "2026-11-19T23:52:34.754845+00:00",
+  "rollback": {
+    "archive": "/Users/kentrologia/Dev/backups/FinceptTerminal-rollback-before-council-20261119T230055Z.zip",
+    "sha256": "52b5f84b0a7623437342f135ecf12d4a191cba5a8d2a9a80c5eac93bc73fed87",
+    "bytes": 105081502,
+    "source_app": "/Applications/FinceptTerminal.app",
+    "executable_sha256": "42c9d300737a6c8b5209177504672b7f588a62d465a98de6ca7c279e744e75b0",
+    "source_unchanged": true,
+    "signature": "source passed deep strict verification; every archived file and signing attribute matched",
+    "repaired_runtime": {
+      "Contents/Frameworks/QtGui.framework/Versions/A/QtGui": "c94ceeb295ab7257608d32c400c15653b651f41c0512e6a03cec1522eedba976",
+      "Contents/PlugIns/platforms/libqcocoa.dylib": "636aafe671b9c5b0f90f69cb9265523fcecff4d5057dbd555dbf53e1cb89b980"
+    },
+    "entries_verified": 1534,
+    "attribute_records_verified": 1534,
+    "content_modes_symlinks_and_extended_attributes_match": true,
+    "unchanged_from_initial_archive": true
+  },
+  "release_candidate": {
+    "archive": "/Users/kentrologia/Dev/backups/FinceptTerminal-council-release-candidate-stage05-20261119T235224Z.zip",
+    "sha256": "515cd93f481b327447671dea61e2c3593a3ec4f1324c20c2465c46f82ea6ae03",
+    "bytes": 105152084,
+    "source_app": "/Users/kentrologia/Dev/worktrees/FinceptTerminal/research-council/fincept-qt/build/council-stage-05/FinceptTerminal.app",
+    "executable_sha256": "0b61e679cca1cddfc90a8c605572b06b43f5a603f098e9937f7f6df9d81d28ab",
+    "source_unchanged": true,
+    "signature": "source passed deep strict verification; every archived file and signing attribute matched",
+    "repaired_runtime": {
+      "Contents/Frameworks/QtGui.framework/Versions/A/QtGui": "c94ceeb295ab7257608d32c400c15653b651f41c0512e6a03cec1522eedba976",
+      "Contents/PlugIns/platforms/libqcocoa.dylib": "636aafe671b9c5b0f90f69cb9265523fcecff4d5057dbd555dbf53e1cb89b980"
+    },
+    "entries_verified": 1535,
+    "attribute_records_verified": 1535,
+    "content_modes_symlinks_and_extended_attributes_match": true
+  },
+  "superseded_candidate": {
+    "archive": "/Users/kentrologia/Dev/backups/FinceptTerminal-council-release-candidate-final-20261119T233430Z.zip",
+    "sha256": "883caf82479a4f53ae21a52935ed117e66be0135bfab561b6344c72b5ea64672",
+    "bytes": 105151897,
+    "source_app": "/Users/kentrologia/Dev/worktrees/FinceptTerminal/research-council/fincept-qt/build/council-stage-04/FinceptTerminal.app",
+    "executable_sha256": "f7bfefdb0e0c432a83022a82fab950e43b53eee863ae697e7822f126f15b0c81",
+    "source_unchanged": true,
+    "signature": "source passed deep strict verification; every archived file and signing attribute matched",
+    "repaired_runtime": {
+      "Contents/Frameworks/QtGui.framework/Versions/A/QtGui": "c94ceeb295ab7257608d32c400c15653b651f41c0512e6a03cec1522eedba976",
+      "Contents/PlugIns/platforms/libqcocoa.dylib": "636aafe671b9c5b0f90f69cb9265523fcecff4d5057dbd555dbf53e1cb89b980"
+    },
+    "entries_verified": 1535,
+    "attribute_records_verified": 1535,
+    "content_modes_symlinks_and_extended_attributes_match": true,
+    "status": "superseded_by_final_candidate",
+    "preserved_not_deleted": true
+  },
+  "earlier_superseded_candidate": {
+    "archive": "/Users/kentrologia/Dev/backups/FinceptTerminal-council-release-candidate-20261119T230055Z.zip",
+    "sha256": "91769bf1035b05c7dcf458e45cf961e4587ec191c19723f6d46eb52e25015cac",
+    "bytes": 105150909,
+    "source_app": "/Users/kentrologia/Dev/worktrees/FinceptTerminal/research-council/fincept-qt/build/council-stage-03/FinceptTerminal.app",
+    "executable_sha256": "d99d357a827c8d4e84a1cc1353cba5d68c89faef6b2314d15b5830c86a7b4455",
+    "source_unchanged": true,
+    "signature": "source passed deep strict verification; every archived file and signing attribute matched",
+    "repaired_runtime": {
+      "Contents/Frameworks/QtGui.framework/Versions/A/QtGui": "c94ceeb295ab7257608d32c400c15653b651f41c0512e6a03cec1522eedba976",
+      "Contents/PlugIns/platforms/libqcocoa.dylib": "636aafe671b9c5b0f90f69cb9265523fcecff4d5057dbd555dbf53e1cb89b980"
+    },
+    "entries_verified": 1535,
+    "attribute_records_verified": 1535,
+    "content_modes_symlinks_and_extended_attributes_match": true,
+    "status": "superseded_by_final_candidate",
+    "preserved_not_deleted": true
+  },
+  "stage_validation_source": "/Users/kentrologia/Dev/worktrees/FinceptTerminal/research-council/fincept-qt/build/council-stage-05/stage-validation.json",
+  "stage_validation_sha256": "5c15eab8e1ce83c89bdbbcd560417366b1d4fb86201785577ed5814afdd4050f",
+  "mach_o_files_checked": 42,
+  "stage_signature": "deep strict verification passed",
+  "edgar_unchanged_from_live_stage04": true,
+  "helper_cleanup_fix_sha256": "e81e3df8b5d7d07722bd72ea9f7f69e4979f6e26620f5bbbcd319dc55c25f415",
+  "candidate_restore_rehearsal": {
+    "actual_ditto_extraction": "passed",
+    "deep_strict_codesign": "passed",
+    "all_contents_modes_symlinks_xattrs_match": true,
+    "entries_verified": 1535,
+    "executable_sha256": "0b61e679cca1cddfc90a8c605572b06b43f5a603f098e9937f7f6df9d81d28ab",
+    "metadata_sha256": "b4e8f8a3ef220837dfdcffe1e44101ceb1a9074a81cfff1eeff2b8a88837a646",
+    "temporary_folder": "/Users/kentrologia/Dev/worktrees/FinceptTerminal/research-council/fincept-qt/build/archive-roundtrip-final-20261119T235224Z-74e952b5",
+    "temporary_folder_removed": true,
+    "source_and_archives_unchanged": true
+  },
+  "app_install_launch_quit_or_process_mutations": false,
+  "running_stage03_untouched": true,
+  "restore_method": "After separate approval and after Fincept is stopped, verify the rollback ZIP SHA-256; use ditto -x -k ARCHIVE FRESH_STAGING_FOLDER, verify the extracted FinceptTerminal.app with codesign --verify --deep --strict and the recorded executable hash, then use the approved whole-bundle replacement procedure. Do not overlay ZIP contents onto an existing app, which could retain newer files."
+}

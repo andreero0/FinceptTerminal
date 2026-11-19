@@ -1,0 +1,9 @@
+{
+  "created_at_utc": "2026-11-19T23:49:10.976498+00:00",
+  "original_report": "/Users/kentrologia/Documents/Codex/2026-11-09/i-need-your-help-with-this/outputs/company-research-runs/ANT-20261119T225042Z-6c355605/analysis-653ebb34-805c-45a0-8569-6a47082037e4/RESULT.md",
+  "original_sha256": "10bcb67e59912981ebc85b06662924ae7376596b0bba83466adcb5b56ae5462c",
+  "reviewed_copy": "/Users/kentrologia/Documents/Codex/2026-11-09/i-need-your-help-with-this/outputs/ANT-Automatic-Full-Council-Reviewed-2026-11-19.md",
+  "reviewed_sha256": "1b3535a03dbc3b4fdc6e90859d5ed2071a2478a41408c8e89b3cebfdba5166f8",
+  "correction": "Option window begins prospectus date18Nov, not closing20Nov; S05Underwritingp329. Independent editor correction; original Council artifacts unchanged.",
+  "validation": "work/company-research/native-selector-validation/ANT-Automatic-Council-Independent-Review.json"
+}

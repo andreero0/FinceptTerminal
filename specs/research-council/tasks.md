@@ -7,6 +7,6 @@
 - [x] Build/test native Claude/Codex per-run selector and repair SEC filing metadata.
 - [x] Implement/test owned external Full Council handoff, recovery and artifact validation.
 - [x] Stage signed app preserving crash repair, PIN-off and destructive-tools-off.
-- [ ] Run actual normal-Execute full-council E2E, reopening and report access before installation approval.
+- [x] Run actual normal-Execute full-council E2E, reopening and report access before installation approval.
 - [ ] Obtain final app-replacement approval, install and verify the tested update.
 - [ ] Push source/public evidence only to private remote, create PR, clean temporary worktree.

@@ -294,6 +294,15 @@ class Adapter:
         require(result.returncode == 0, 'Could not prepare/clean the owned public worktree; no automatic retry.')
         return result.stdout.strip()
 
+    def prepare_public_worktree(self, worktree, source_commit):
+        self.git(['worktree', 'add', '--detach', '--no-checkout', str(worktree), source_commit])
+        self.git(['sparse-checkout', 'set', '--no-cone', '--stdin'], cwd=worktree, input='/.fincept-public-only/\n')
+        # --no-checkout leaves an empty index. Populate it from the same pinned
+        # commit while sparse rules keep tracked repository files off disk.
+        # Otherwise Git sees every tracked file as staged deletion and refuses
+        # ordinary worktree removal after the public artifacts are archived.
+        self.git(['read-tree', '-mu', source_commit], cwd=worktree)
+
     def start(self, request_file):
         analysis = safe_path(Path(request_file).parent)
         with self.locked(analysis):
@@ -313,8 +322,8 @@ class Adapter:
             worktree.parent.mkdir(parents=True, exist_ok=True)
             council.parent.mkdir(parents=True, exist_ok=True)
             safe_path(worktree, existing=False)
-            self.git(['worktree', 'add', '--detach', '--no-checkout', str(worktree), 'HEAD'])
-            self.git(['sparse-checkout', 'set', '--no-cone', '--stdin'], cwd=worktree, input='/.fincept-public-only/\n')
+            source_commit = self.git(['rev-parse', 'HEAD'])
+            self.prepare_public_worktree(worktree, source_commit)
             council.mkdir(mode=0o700)
             public_raw = json_bytes(exported)
             public_brief = brief.replace(request['evidence_path'], str(worktree / 'Company-Evidence.json'))
@@ -329,7 +338,7 @@ class Adapter:
                 write_new(worktree / name, raw)
                 write_new(analysis / ('Council-' + name), raw)
             state = self.update(analysis, export_sha256=digest(public_raw), brief_sha256=digest(brief_raw),
-                                source_commit=self.git(['rev-parse', 'HEAD']), state='launch_pending',
+                                source_commit=source_commit, state='launch_pending',
                                 message='Creating a dedicated Orca coordinator. Research completion is not yet known.')
             write_new(council / 'CHAIR-SPEC.txt', self.chair_spec(state).encode())
             command = shlex.join([sys.executable, str(self.script), 'coordinate', '--handoff', str(analysis)])

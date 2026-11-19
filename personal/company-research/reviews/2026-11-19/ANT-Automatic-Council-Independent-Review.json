@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "reviewed_at_utc": "2026-11-19T23:48:19.067493+00:00",
+  "request_id": "932f75fa-d565-4bac-b59c-ff517c1d71c8",
+  "ticker": "ANT",
+  "reviewer_role": "independent root integration review, not a council seat",
+  "scope": "Read-only review of REPORT and VERIFICATION against archived public S05, supplied quotes/macro, and tool ledger; independent Decimal arithmetic. No chair artifacts edited, no external seat messages, no fresh paid calls.",
+  "snapshots": {
+    "report": {
+      "path": "/Users/kentrologia/Dev/research/decisions-1026/council-fincept-932f75fa-d565-4bac-b59c-ff517c1d71c8/REPORT.md",
+      "sha256": "10bcb67e59912981ebc85b06662924ae7376596b0bba83466adcb5b56ae5462c",
+      "bytes": 33322
+    },
+    "verification": {
+      "path": "/Users/kentrologia/Dev/research/decisions-1026/council-fincept-932f75fa-d565-4bac-b59c-ff517c1d71c8/VERIFICATION.md",
+      "sha256": "fdc942f595b85aa6337e664542c9939d838752bb5e40916e641ab7638f136f10"
+    },
+    "tool_ledger": {
+      "path": "/Users/kentrologia/Dev/research/decisions-1026/council-fincept-932f75fa-d565-4bac-b59c-ff517c1d71c8/TOOL-LEDGER.md",
+      "sha256": "cf5b12cc789d0b927a1118db6a9b437b763e7cdf99e9a5a3a34978988f030028"
+    },
+    "exported_evidence": {
+      "path": "/Users/kentrologia/Dev/worktrees/FinceptTerminal/council-932f75fa-d565-4bac-b59c-ff517c1d71c8/Company-Evidence.json",
+      "sha256": "ea46ee132023c423cd11467e1a4e10491bf5a4d504a13a5976571871e9f70138"
+    }
+  },
+  "pre_correction_findings": [
+    {
+      "id": "float",
+      "materiality": "material trading-supply error",
+      "original_report_line": 518,
+      "original_claim": "Day-one float was about315m ClassA shares",
+      "source": {
+        "document": "S05 424B4",
+        "accession": "0001628280-26-074944",
+        "section": "Shares Eligible for Future Sale",
+        "printed_page": 318,
+        "extracted_text_lines": [
+          16730,
+          16733,
+          16744,
+          16776
+        ],
+        "quotation": "all 980,000,000 shares of our Class A common stock sold by us and the selling stockholders in this offering will be freely tradable",
+        "qualifications": "affiliate Rule144 restrictions; up to315m existing-holder shares in the following table are additional eligibility, not total settled float"
+      },
+      "correction_verified": true,
+      "corrected_meaning": "980m IPO shares plus up to315m additional eligible shares; do not equate their sum to a settled float"
+    },
+    {
+      "id": "reverse_timing",
+      "materiality": "material valuation-method inconsistency",
+      "original_report_line": 141,
+      "original_claim": "245bn of2031 FCFF required while all five base interim FCFFs, including83.6bn in2031, stay fixed",
+      "source": "Report base valuation-inputs, five successive anniversary periods2027–2031",
+      "explanation": "The arithmetic solves a separate terminal-base cashflow while retaining a different cashflow for the same year; it does not consistently replace2031 FCFF.",
+      "correction_verified": true,
+      "corrected_meaning": "Hold2027–2030 FCFF only; solve one2031 FCFF used both as year5 cashflow and base for next-year terminal growth"
+    },
+    {
+      "id": "price_only_buy_trigger",
+      "materiality": "material decision-rule contradiction",
+      "original_report_line": 524,
+      "original_claim": "L1 if fundamentals improve OR price reaches assumed38–56 sensitivity range",
+      "source": "Report method disclaimer at126 and Watch W7 at555; forecasts and margins remain assumptions",
+      "correction_verified": true,
+      "corrected_meaning": "Require validated fundamentals AND a refreshed valuation; price alone never triggers L1"
+    },
+    {
+      "id": "option_window",
+      "materiality": "minor calendar wording",
+      "original_report_line": 509,
+      "original_claim": "30-day underwriter option window opens November 20 at closing",
+      "source": {
+        "document": "S05 424B4",
+        "section": "Underwriting",
+        "printed_page": 329,
+        "extracted_text_lines": [
+          17403,
+          17405
+        ],
+        "quotation": "exercisable for 30 days from the date of this prospectus",
+        "prospectus_date_source": {
+          "section": "Cover",
+          "extracted_text_line": 96,
+          "quotation": "Prospectus dated November 18, 2026"
+        }
+      },
+      "correction_verified": false,
+      "corrected_meaning_required": "The underwriter option runs for 30 days from the November 18 prospectus date; November 20 is the expected offering/placement closing.",
+      "does_not_change_verdict_or_valuation": true,
+      "reviewed_copy_suggested_text": "Expected closing of offering and placement on November 20; the 30-day underwriter option runs from the November 18 prospectus date."
+    }
+  ],
+  "forward_valuation": {
+    "method": "Independent Decimal recomputation from report input blocks, not Fincept calculator invocation",
+    "blocks": [
+      {
+        "scenario": "bear",
+        "status": "arithmetic_reproduced",
+        "recomputed": {
+          "pv_explicit_fcff": "-53.1339703615482305614050212572382138730474901",
+          "pv_terminal_value": "78.2659827711204406875167833482542101393102726",
+          "enterprise_value": "25.1320124095722101261117620910159962662627825",
+          "net_bridge": "235.840",
+          "equity_value": "260.972012409572210126111762091015996266262782",
+          "value_per_share": "14.3392816921362488108791939138891771797845433"
+        },
+        "reported_deltas": {
+          "pv_explicit_fcff": "9.4385949787427617861269525099E-15",
+          "pv_terminal_value": "-3.93124832166517457898606897274E-14",
+          "enterprise_value": "-2.28738882379089840037337372175E-14",
+          "equity_value": "-2.9873888237908984003733737218E-14",
+          "value_per_share": "-1.1891208060861108228202154567E-15"
+        },
+        "periods": [
+          {
+            "year": 1,
+            "fcff": "-36.0",
+            "discount_factor": "0.884955752212389380530973451327433628318584071",
+            "present_value": "-31.8584070796460176991150442477876106194690266"
+          },
+          {
+            "year": 2,
+            "fcff": "-26.25",
+            "discount_factor": "0.783146683373795911974312788785339494087242541",
+            "present_value": "-20.5576004385621426893257107056151617197901167"
+          },
+          {
+            "year": 3,
+            "fcff": "-12.0",
+            "discount_factor": "0.693050162277695497322400698040123446094904903",
+            "present_value": "-8.31660194733234596786880837648148135313885884"
+          },
+          {
+            "year": 4,
+            "fcff": "0.0",
+            "discount_factor": "0.613318727679376546303009467292144642561862746",
+            "present_value": "0E-46"
+          },
+          {
+            "year": 5,
+            "fcff": "14.0",
+            "discount_factor": "0.542759935999448271064610148046145701382179421",
+            "present_value": "7.59863910399227579490454207264603981935051189"
+          }
+        ]
+      },
+      {
+        "scenario": "base",
+        "status": "arithmetic_reproduced",
+        "recomputed": {
+          "pv_explicit_fcff": "83.8146266500785328334074542494272270542505919",
+          "pv_terminal_value": "494.345749708297485285646922840429504818889017",
+          "enterprise_value": "578.160376358376018119054377089856731873139609",
+          "net_bridge": "235.840",
+          "equity_value": "814.000376358376018119054377089856731873139609",
+          "value_per_share": "44.7257948710194823337220491443810484395236099"
+        },
+        "reported_deltas": {
+          "pv_explicit_fcff": "-3.71665925457505727729457494081E-14",
+          "pv_terminal_value": "-1.74714353077159570495181110983E-13",
+          "enterprise_value": "-1.81880945622910143268126860391E-13",
+          "equity_value": "-1.81880945622910143268126860391E-13",
+          "value_per_share": "-1.26662779508556189515604763901E-14"
+        },
+        "periods": [
+          {
+            "year": 1,
+            "fcff": "-12.0",
+            "discount_factor": "0.884955752212389380530973451327433628318584071",
+            "present_value": "-10.6194690265486725663716814159292035398230089"
+          },
+          {
+            "year": 2,
+            "fcff": "0.0",
+            "discount_factor": "0.783146683373795911974312788785339494087242541",
+            "present_value": "0E-46"
+          },
+          {
+            "year": 3,
+            "fcff": "23.0",
+            "discount_factor": "0.693050162277695497322400698040123446094904903",
+            "present_value": "15.9401537323869964384152160549228392601828128"
+          },
+          {
+            "year": 4,
+            "fcff": "54.00",
+            "discount_factor": "0.613318727679376546303009467292144642561862746",
+            "present_value": "33.1192112946863335003625112337758106983405883"
+          },
+          {
+            "year": 5,
+            "fcff": "83.60",
+            "discount_factor": "0.542759935999448271064610148046145701382179421",
+            "present_value": "45.3747306495538754610014083766577806355501996"
+          }
+        ]
+      },
+      {
+        "scenario": "bull",
+        "status": "arithmetic_reproduced",
+        "recomputed": {
+          "pv_explicit_fcff": "298.005530448894202787761543910290011254128901",
+          "pv_terminal_value": "1505.25422250513653841918547724797741183324426",
+          "enterprise_value": "1803.25975295403074120694702115826742308737316",
+          "net_bridge": "235.840",
+          "equity_value": "2039.09975295403074120694702115826742308737316",
+          "value_per_share": "112.039699146301303912937406929754882479036407"
+        },
+        "reported_deltas": {
+          "pv_explicit_fcff": "-9.7212238456089709988745871099E-14",
+          "pv_terminal_value": "-6.6158081452275202258816675574E-13",
+          "enterprise_value": "-9.5879305297884173257691262684E-13",
+          "equity_value": "-8.5879305297884173257691262684E-13",
+          "value_per_share": "-3.6087062593070245117520963593E-14"
+        },
+        "periods": [
+          {
+            "year": 1,
+            "fcff": "-7.50",
+            "discount_factor": "0.884955752212389380530973451327433628318584071",
+            "present_value": "-6.63716814159292035398230088495575221238938053"
+          },
+          {
+            "year": 2,
+            "fcff": "25.0",
+            "discount_factor": "0.783146683373795911974312788785339494087242541",
+            "present_value": "19.5786670843448977993578197196334873521810635"
+          },
+          {
+            "year": 3,
+            "fcff": "80.0",
+            "discount_factor": "0.693050162277695497322400698040123446094904903",
+            "present_value": "55.4440129822156397857920558432098756875923922"
+          },
+          {
+            "year": 4,
+            "fcff": "162.00",
+            "discount_factor": "0.613318727679376546303009467292144642561862746",
+            "present_value": "99.3576338840590005010875337013274320950217649"
+          },
+          {
+            "year": 5,
+            "fcff": "240.0",
+            "discount_factor": "0.542759935999448271064610148046145701382179421",
+            "present_value": "130.262384639867585055506435531074968331723061"
+          }
+        ]
+      }
+    ],
+    "all_three_reproduced": true,
+    "maximum_absolute_price_difference": "3.6087062593070245117520963593E-14"
+  },
+  "reverse_valuation": {
+    "target_ev_usd_bn": "1532.634",
+    "rate": "0.13",
+    "terminal_growth": "0.035",
+    "fixed_years_1_to_4_fcff_usd_bn": [
+      "-12.0",
+      "0.0",
+      "23.0",
+      "54.00"
+    ],
+    "pv_fixed_years_usd_bn": "38.4398960005246573724060458727694464187003923",
+    "formula": "F = (EV - sum(CF_t/(1+r)^t,t=1..4)) * (1+r)^5 / (1 + (1+g)/(r-g))",
+    "consistent_2031_fcff_usd_bn": "231.443185204930300000000000000000000000000001",
+    "required_revenue_at_22pct_margin_usd_bn": "1052.01447820422863636363636363636363636363637",
+    "required_revenue_at_30pct_margin_usd_bn": "771.477284016434333333333333333333333333333337",
+    "old_terminal_only_run_rate_usd_bn": "245.013332639199264734299516908212560386473430",
+    "old245_assertion_now_only_correction_history": true,
+    "separate_reverse_machine_readable_block_present": false,
+    "reproducible_from_prose_plus_base_block": true
+  },
+  "share_basis": {
+    "gross_table_count": 18199796757,
+    "economic_model_count": 18199796755,
+    "difference": 2,
+    "explanation": "ClassT and ClassF control shares, now explicitly labelled; economically immaterial",
+    "flag_as_material_error": false
+  },
+  "cash_bridge_and_source_checks": {
+    "starting_cash_and_short_term_investments_usd_bn": "232.351",
+    "cash_is_pro_forma_as_adjusted": true,
+    "closing_unconfirmed_at_report_cutoff": true,
+    "option_proceeds_usd_bn": "5.163",
+    "finance_lease_liability_usd_bn": "1.674",
+    "net_model_bridge_usd_bn": "235.840",
+    "convertible_notes_treatment": "Conversion shares in fully diluted basis; no additional109.742bn note claim in that row",
+    "operating_cash_subtotal_usd_m": {
+      "formula": "6569 - 925 - 1955 - 88",
+      "result": 3601,
+      "source": "S05 cash-flow statement F-13",
+      "not_normalized_fcff": true
+    },
+    "essential_limitation": "Cash availability, lease/commitment treatment and future margins remain conditional; reproducing arithmetic does not validate forecasts or a fair-value target."
+  },
+  "tool_claims": {
+    "native_valuation_cashflows": "Unavailable in external MCP catalogue; report and ledger disclose gap and identify chair Python/manual fallback; no native call claimed",
+    "ydc": {
+      "task_id": "170f289f-3315-47a0-91d2-0a194beefaf4",
+      "tier": "deep",
+      "shared_object_exactly_matches_bound_completed_response": true,
+      "stale_conversion_amount_corrected_to_final_S05": true,
+      "no_new_synthesis_claim_basis": "chair ledger and seat self-reports; prompts forbid it",
+      "independent_billing_audit": false
+    },
+    "exa_bright_data_fincept_you_search": "Recorded in chair tool log; member use explicitly self-reported. No independent complete external call/billing trace audited."
+  },
+  "remaining_limits": [
+    "Canonical phase completion, manifest import and cleanup are another agent’s responsibility.",
+    "No fresh verification of source-host authenticity or current market developments; this review concerns the archived cutoff.",
+    "Valuation assumptions and intrinsic fair value are not established by the arithmetic checks.",
+    "Minor option-window calendar wording remains to be corrected in this observed snapshot."
+  ],
+  "no_chair_artifacts_modified": true,
+  "canonical_artifacts_policy": "Completed original/imported Council artifacts remain unchanged. Root may publish a separately labelled independently reviewed copy for the calendar correction, preserving the original hash and Council authorship."
+}

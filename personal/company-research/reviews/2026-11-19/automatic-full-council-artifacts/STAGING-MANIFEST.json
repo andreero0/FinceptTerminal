@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "request_id": "932f75fa-d565-4bac-b59c-ff517c1d71c8",
+  "artifact_count": 46,
+  "total_bytes": 1132304,
+  "files": [
+    {
+      "path": "Imported-Manifest.json",
+      "sha256": "aa5ae1791008ae215c93a4f5b83d59b644d25d354d749a008a73971bda9ac328",
+      "bytes": 4532,
+      "kind": "method_reproduction"
+    },
+    {
+      "path": "QUESTION.md",
+      "sha256": "d8b75130c204361a637c086b6ee51d42979c2cdafb187339ff26f2597d11daa8",
+      "bytes": 19871,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "REPORT.md",
+      "sha256": "10bcb67e59912981ebc85b06662924ae7376596b0bba83466adcb5b56ae5462c",
+      "bytes": 33322,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "RESULT-MANIFEST.json",
+      "sha256": "3d148e5217864982b6265e0ed585194179ce62b92363fd0c56a6d2f1950c6300",
+      "bytes": 8983,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "SCORECARD.md",
+      "sha256": "71e2fada7b77eb08a827667eecb3314f29ebbc4d4ae10935f54e7e5ed183d2ad",
+      "bytes": 2009,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "TOOL-LEDGER.md",
+      "sha256": "cf5b12cc789d0b927a1118db6a9b437b763e7cdf99e9a5a3a34978988f030028",
+      "bytes": 2944,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "VERIFICATION.md",
+      "sha256": "fdc942f595b85aa6337e664542c9939d838752bb5e40916e641ab7638f136f10",
+      "bytes": 9024,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "answers-clean/C.md",
+      "sha256": "c6a2f5519229d08ad24c25dab11632fa5cf016bae97b77042a8358bb62f2eba9",
+      "bytes": 24437,
+      "kind": "method_reproduction"
+    },
+    {
+      "path": "answers-clean/CLEANING.md",
+      "sha256": "422c22d0a5cba86b1295c569c3851b3029a344b177d0801d7ef310bf33160a16",
+      "bytes": 236,
+      "kind": "method_reproduction"
+    },
+    {
+      "path": "answers-clean/G.md",
+      "sha256": "bbc5b1fc908d7ca5aa84b885ac2df1a26150e1012d1241fc3b71c4e8a1f059d7",
+      "bytes": 53032,
+      "kind": "method_reproduction"
+    },
+    {
+      "path": "answers-clean/M.md",
+      "sha256": "f4b019bc55c7c94bec24273a808c7f5e0d8514491d7e395c69d139bb7355ea9d",
+      "bytes": 20451,
+      "kind": "method_reproduction"
+    },
+    {
+      "path": "answers-clean/T.md",
+      "sha256": "cc04c8cb85b6e50ba873869987f60b3c4d73775cafe6424b32096a18c3adda3b",
+      "bytes": 21691,
+      "kind": "method_reproduction"
+    },
+    {
+      "path": "answers-clean/X.md",
+      "sha256": "94cdee496f6deda44aeb94e1c5eee0cc4eed667990504da55ae4522f8adb01ef",
+      "bytes": 20149,
+      "kind": "method_reproduction"
+    },
+    {
+      "path": "phases/answer-attempt1.log",
+      "sha256": "26f73a593504f99861e62f8389134735cdddf1be57422ba4aa5b9017fa6efd52",
+      "bytes": 290,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/answer-attempt1/C.md",
+      "sha256": "c6a2f5519229d08ad24c25dab11632fa5cf016bae97b77042a8358bb62f2eba9",
+      "bytes": 24437,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/answer-attempt1/G.md",
+      "sha256": "bbc5b1fc908d7ca5aa84b885ac2df1a26150e1012d1241fc3b71c4e8a1f059d7",
+      "bytes": 53032,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/answer-attempt1/M.md",
+      "sha256": "f4b019bc55c7c94bec24273a808c7f5e0d8514491d7e395c69d139bb7355ea9d",
+      "bytes": 20451,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/answer-attempt1/T.md",
+      "sha256": "cc04c8cb85b6e50ba873869987f60b3c4d73775cafe6424b32096a18c3adda3b",
+      "bytes": 21691,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/answer-attempt1/X.md",
+      "sha256": "94cdee496f6deda44aeb94e1c5eee0cc4eed667990504da55ae4522f8adb01ef",
+      "bytes": 20149,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/probe-attempt1.log",
+      "sha256": "981b3b433b0739000a8a66305aead60b58ad42e7c9b3bc4f4be7afeffe0ec8c2",
+      "bytes": 270,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/probe-attempt1/C.md",
+      "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b",
+      "bytes": 6,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/probe-attempt1/G.md",
+      "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b",
+      "bytes": 6,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/probe-attempt1/M.md",
+      "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b",
+      "bytes": 6,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/probe-attempt1/T.md",
+      "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b",
+      "bytes": 6,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/probe-attempt1/X.md",
+      "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b",
+      "bytes": 6,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/review-attempt1.log",
+      "sha256": "b06c14d6872da2c077496db1aee104fb81a924573269dbf791d2ccd1a05407e2",
+      "bytes": 286,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/review-attempt1/C.md",
+      "sha256": "7a93a5866f50f5fba79c945124a898e1d206c8db076b3ae7f0a6f71eac94be61",
+      "bytes": 8070,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/review-attempt1/G.md",
+      "sha256": "441901a0378a24c2b725374cf8ee6df6d2091f511a1587153a72fe062e61b880",
+      "bytes": 10091,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/review-attempt1/M.md",
+      "sha256": "8f2a5f2e2225e9664fab91f7732a93dc412da9441bd28711b412bbf5feaae3e1",
+      "bytes": 4780,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/review-attempt1/T.md",
+      "sha256": "d6140b4628b5a41cb5f7c2ba5bf9a25a521123f227679c9edf22d9754c871a65",
+      "bytes": 7575,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/review-attempt1/X.md",
+      "sha256": "b6e7958fcc8a46d2cde59100e69cd99152dd3fd56eb64aec624cbcc3bbc64caf",
+      "bytes": 5873,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/unknowns-attempt1.log",
+      "sha256": "e9cd8cd2667fd2a97ef29670de27976d69faa5e0072704ba5ceddd8e3ca31e4a",
+      "bytes": 286,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/unknowns-attempt1/C.md",
+      "sha256": "ea1181c71cfdfdeafb37f78e061a15906d0b4208ad6e9e9eb9d185c7d2ece2c8",
+      "bytes": 6596,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/unknowns-attempt1/G.md",
+      "sha256": "705e3311db9faffc442c5c0391cf75275684febe44f17553ce7da516c99d249c",
+      "bytes": 6192,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/unknowns-attempt1/M.md",
+      "sha256": "a421859b6a9eb1baeaf1734dbfc6e223a920ea4b6c47623f6fe345cc37dac17d",
+      "bytes": 6848,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/unknowns-attempt1/T.md",
+      "sha256": "cf16cd5c57ab97bfb711c4499530fa8a81fd8da5e72fdad798303fdfa6f343f2",
+      "bytes": 6389,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "phases/unknowns-attempt1/X.md",
+      "sha256": "b6de0111de7811b28a7ad11fad12df6dcc544dae28219e71287dc3721b358691",
+      "bytes": 10080,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "prompts/QUESTION-answer-snapshot.md",
+      "sha256": "d8b75130c204361a637c086b6ee51d42979c2cdafb187339ff26f2597d11daa8",
+      "bytes": 19871,
+      "kind": "method_reproduction"
+    },
+    {
+      "path": "review-prompts/C.md",
+      "sha256": "77e58006933cbd559847f6abdcc5adfa33950a923449c3e40e6416cd2311eec9",
+      "bytes": 136642,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "review-prompts/G.md",
+      "sha256": "5cd0f611d7e75853069f6a0f80d96dc0775d0ea7145637ff90e97ccbff4ddb64",
+      "bytes": 108047,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "review-prompts/KEY.json",
+      "sha256": "db040f9848d62b1ee9921c13ce3b506c11827f20050a3e1e213e4d6d98c59dd3",
+      "bytes": 197,
+      "kind": "method_reproduction"
+    },
+    {
+      "path": "review-prompts/KEY.txt",
+      "sha256": "284fb9f7710854fecba61927948fedff78a7d60ba3da98c1780e3e50489924e4",
+      "bytes": 155,
+      "kind": "method_reproduction"
+    },
+    {
+      "path": "review-prompts/M.md",
+      "sha256": "40ba051c15b1f06fa0ec728f4ebb2cffb5a8ee359b03f57eabe8fe851c3d2643",
+      "bytes": 140628,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "review-prompts/T.md",
+      "sha256": "5fa3586c42a7d610d54a079ce3bf717bf3045cafff1de3df24064c1b9af34d9e",
+      "bytes": 139388,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "review-prompts/X.md",
+      "sha256": "e08ca6556e67894357f08b3c1a471acddf0c4f07ad3d8510766fcb01d083568b",
+      "bytes": 140930,
+      "kind": "imported_manifest_artifact"
+    },
+    {
+      "path": "shared/ydc.json",
+      "sha256": "37354b8eade933d6723ec1c187a726c1bdf1d65e39f88e25d5b15f90a559e6bf",
+      "bytes": 12349,
+      "kind": "imported_manifest_artifact"
+    }
+  ],
+  "credential_pattern_counts": {
+    "private_key_header": 0,
+    "known_secret_token": 0,
+    "bearer_credential": 0,
+    "credential_assignment": 0
+  },
+  "excluded": [
+    "raw stderr",
+    "raw terminal transcripts",
+    "process command lines",
+    "credential/config files",
+    "unrelated council history",
+    "full source evidence and brief (hashes recorded only)"
+  ]
+}

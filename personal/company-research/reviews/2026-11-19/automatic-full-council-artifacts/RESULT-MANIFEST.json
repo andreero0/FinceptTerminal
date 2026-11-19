@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "status": "completed",
+  "request_id": "932f75fa-d565-4bac-b59c-ff517c1d71c8",
+  "ticker": "ANT",
+  "evidence_sha256": "c019fb25e9c423f7d3f2675a1983411cb7f23c4036e85d5019cb0599a5e4b3cd",
+  "prompt_sha256": "af65721c53195369a68f52a59d04a460e0f96a9d8bc2fe89cd7f654a27413639",
+  "manifest_sha256": "f8617639f53cecbe01f2d16e977e4182d54e164054216b95ce1011c7db881ab1",
+  "export_sha256": "ea46ee132023c423cd11467e1a4e10491bf5a4d504a13a5976571871e9f70138",
+  "brief_sha256": "8e60dff77d8e4c37bcb36486c01611bcf7c001a305c0e90a3bf1c5eb71fe7fd2",
+  "artifacts": {
+    "question": {
+      "path": "QUESTION.md",
+      "sha256": "d8b75130c204361a637c086b6ee51d42979c2cdafb187339ff26f2597d11daa8"
+    },
+    "report": {
+      "path": "REPORT.md",
+      "sha256": "10bcb67e59912981ebc85b06662924ae7376596b0bba83466adcb5b56ae5462c"
+    },
+    "scorecard": {
+      "path": "SCORECARD.md",
+      "sha256": "71e2fada7b77eb08a827667eecb3314f29ebbc4d4ae10935f54e7e5ed183d2ad"
+    },
+    "verification": {
+      "path": "VERIFICATION.md",
+      "sha256": "fdc942f595b85aa6337e664542c9939d838752bb5e40916e641ab7638f136f10"
+    },
+    "tool_ledger": {
+      "path": "TOOL-LEDGER.md",
+      "sha256": "cf5b12cc789d0b927a1118db6a9b437b763e7cdf99e9a5a3a34978988f030028"
+    }
+  },
+  "seats": [
+    {
+      "seat": "C",
+      "lab": "OpenAI",
+      "model": "gpt-6-astra",
+      "attempts": [
+        {
+          "phase": "probe",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/probe-attempt1/C.md",
+          "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b"
+        },
+        {
+          "phase": "unknowns",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/unknowns-attempt1/C.md",
+          "sha256": "ea1181c71cfdfdeafb37f78e061a15906d0b4208ad6e9e9eb9d185c7d2ece2c8"
+        },
+        {
+          "phase": "answer",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/answer-attempt1/C.md",
+          "sha256": "c6a2f5519229d08ad24c25dab11632fa5cf016bae97b77042a8358bb62f2eba9"
+        },
+        {
+          "phase": "review",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/review-attempt1/C.md",
+          "sha256": "7a93a5866f50f5fba79c945124a898e1d206c8db076b3ae7f0a6f71eac94be61"
+        }
+      ]
+    },
+    {
+      "seat": "T",
+      "lab": "OpenAI",
+      "model": "gpt-6.1-terra",
+      "attempts": [
+        {
+          "phase": "probe",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/probe-attempt1/T.md",
+          "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b"
+        },
+        {
+          "phase": "unknowns",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/unknowns-attempt1/T.md",
+          "sha256": "cf16cd5c57ab97bfb711c4499530fa8a81fd8da5e72fdad798303fdfa6f343f2"
+        },
+        {
+          "phase": "answer",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/answer-attempt1/T.md",
+          "sha256": "cc04c8cb85b6e50ba873869987f60b3c4d73775cafe6424b32096a18c3adda3b"
+        },
+        {
+          "phase": "review",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/review-attempt1/T.md",
+          "sha256": "d6140b4628b5a41cb5f7c2ba5bf9a25a521123f227679c9edf22d9754c871a65"
+        }
+      ]
+    },
+    {
+      "seat": "M",
+      "lab": "Cursor",
+      "model": "composer-2.5",
+      "attempts": [
+        {
+          "phase": "probe",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/probe-attempt1/M.md",
+          "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b"
+        },
+        {
+          "phase": "unknowns",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/unknowns-attempt1/M.md",
+          "sha256": "a421859b6a9eb1baeaf1734dbfc6e223a920ea4b6c47623f6fe345cc37dac17d"
+        },
+        {
+          "phase": "answer",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/answer-attempt1/M.md",
+          "sha256": "f4b019bc55c7c94bec24273a808c7f5e0d8514491d7e395c69d139bb7355ea9d"
+        },
+        {
+          "phase": "review",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/review-attempt1/M.md",
+          "sha256": "8f2a5f2e2225e9664fab91f7732a93dc412da9441bd28711b412bbf5feaae3e1"
+        }
+      ]
+    },
+    {
+      "seat": "X",
+      "lab": "xAI",
+      "model": "cursor-grok-4.5-high",
+      "attempts": [
+        {
+          "phase": "probe",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/probe-attempt1/X.md",
+          "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b"
+        },
+        {
+          "phase": "unknowns",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/unknowns-attempt1/X.md",
+          "sha256": "b6de0111de7811b28a7ad11fad12df6dcc544dae28219e71287dc3721b358691"
+        },
+        {
+          "phase": "answer",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/answer-attempt1/X.md",
+          "sha256": "94cdee496f6deda44aeb94e1c5eee0cc4eed667990504da55ae4522f8adb01ef"
+        },
+        {
+          "phase": "review",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/review-attempt1/X.md",
+          "sha256": "b6e7958fcc8a46d2cde59100e69cd99152dd3fd56eb64aec624cbcc3bbc64caf"
+        }
+      ]
+    },
+    {
+      "seat": "G",
+      "lab": "Google",
+      "model": "gemini-3.8-flash-high",
+      "attempts": [
+        {
+          "phase": "probe",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/probe-attempt1/G.md",
+          "sha256": "ed1a545bb85e55816bbf9566b028b2a0bc456b88f49f6f266c0401048824194b"
+        },
+        {
+          "phase": "unknowns",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/unknowns-attempt1/G.md",
+          "sha256": "705e3311db9faffc442c5c0391cf75275684febe44f17553ce7da516c99d249c"
+        },
+        {
+          "phase": "answer",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/answer-attempt1/G.md",
+          "sha256": "bbc5b1fc908d7ca5aa84b885ac2df1a26150e1012d1241fc3b71c4e8a1f059d7"
+        },
+        {
+          "phase": "review",
+          "attempt": 1,
+          "status": "succeeded",
+          "path": "phases/review-attempt1/G.md",
+          "sha256": "441901a0378a24c2b725374cf8ee6df6d2091f511a1587153a72fe062e61b880"
+        }
+      ]
+    }
+  ],
+  "reviews": [
+    {
+      "reviewer": "C",
+      "order": [
+        "T",
+        "M",
+        "X",
+        "G"
+      ],
+      "prompt": {
+        "path": "review-prompts/C.md",
+        "sha256": "77e58006933cbd559847f6abdcc5adfa33950a923449c3e40e6416cd2311eec9"
+      }
+    },
+    {
+      "reviewer": "T",
+      "order": [
+        "M",
+        "X",
+        "G",
+        "C"
+      ],
+      "prompt": {
+        "path": "review-prompts/T.md",
+        "sha256": "5fa3586c42a7d610d54a079ce3bf717bf3045cafff1de3df24064c1b9af34d9e"
+      }
+    },
+    {
+      "reviewer": "M",
+      "order": [
+        "X",
+        "G",
+        "C",
+        "T"
+      ],
+      "prompt": {
+        "path": "review-prompts/M.md",
+        "sha256": "40ba051c15b1f06fa0ec728f4ebb2cffb5a8ee359b03f57eabe8fe851c3d2643"
+      }
+    },
+    {
+      "reviewer": "X",
+      "order": [
+        "G",
+        "C",
+        "T",
+        "M"
+      ],
+      "prompt": {
+        "path": "review-prompts/X.md",
+        "sha256": "e08ca6556e67894357f08b3c1a471acddf0c4f07ad3d8510766fcb01d083568b"
+      }
+    },
+    {
+      "reviewer": "G",
+      "order": [
+        "C",
+        "T",
+        "M",
+        "X"
+      ],
+      "prompt": {
+        "path": "review-prompts/G.md",
+        "sha256": "5cd0f611d7e75853069f6a0f80d96dc0775d0ea7145637ff90e97ccbff4ddb64"
+      }
+    }
+  ],
+  "phase_logs": [
+    {
+      "path": "phases/probe-attempt1.log",
+      "sha256": "981b3b433b0739000a8a66305aead60b58ad42e7c9b3bc4f4be7afeffe0ec8c2"
+    },
+    {
+      "path": "phases/unknowns-attempt1.log",
+      "sha256": "e9cd8cd2667fd2a97ef29670de27976d69faa5e0072704ba5ceddd8e3ca31e4a"
+    },
+    {
+      "path": "phases/answer-attempt1.log",
+      "sha256": "26f73a593504f99861e62f8389134735cdddf1be57422ba4aa5b9017fa6efd52"
+    },
+    {
+      "path": "phases/review-attempt1.log",
+      "sha256": "b06c14d6872da2c077496db1aee104fb81a924573269dbf791d2ccd1a05407e2"
+    }
+  ],
+  "synthesis_tasks": [
+    {
+      "task_id": "170f289f-3315-47a0-91d2-0a194beefaf4",
+      "tier": "deep",
+      "reused": true,
+      "status": "completed",
+      "artifact": {
+        "path": "shared/ydc.json",
+        "sha256": "37354b8eade933d6723ec1c187a726c1bdf1d65e39f88e25d5b15f90a559e6bf"
+      }
+    }
+  ]
+}
