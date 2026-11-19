@@ -7,6 +7,7 @@
 #include "services/workflow/NodeRegistry.h"
 #include "services/workflow/WorkbenchResearchPolicy.h"
 #include "services/workflow/WorkbenchResearchOperation.h"
+#include "services/workflow/CouncilResearchService.h"
 
 #include <QDateTime>
 #include <QJsonArray>
@@ -730,17 +731,21 @@ void WorkflowExecutor::launch_single_node(const QString& node_id) {
     }
 
     std::optional<services::coding_agents::AgentKind> research_agent;
+    std::optional<research::ResearchBackend> research_backend;
     if (nd.type == QLatin1String(research::kNodeType)) {
         // Re-check the literal settings, not values substituted from upstream
         // evidence. The grant binds the same account and root shown by the UI.
         research_agent = research::configured_agent(nd.parameters);
+        research_backend = research::configured_backend(nd.parameters);
+        const auto resolved_backend = research::configured_backend(node_params);
         const auto resolved_agent = research::configured_agent(node_params);
-        if (!research_agent || !resolved_agent || *research_agent != *resolved_agent) {
-            fail_without_running(node_id, "Research Agent must be a literal codex or claude selection.");
+        if (!research_agent || !resolved_agent || *research_agent != *resolved_agent ||
+            !research_backend || !resolved_backend || *research_backend != *resolved_backend) {
+            fail_without_running(node_id, "Research agent and backend must be supported literal selections.");
             return;
         }
         if (!research::permits_node(research_grants_, depth_, node_id,
-                                    node_params.value("research_root").toString(), *research_agent)) {
+                                    node_params.value("research_root").toString(), *research_agent, *research_backend)) {
             fail_without_running(node_id, "Workbench Research requires confirmation for this agent and evidence root "
                                           "from the visible Node Editor run. Headless, scheduled and nested research "
                                           "nodes are not authorized.");
@@ -779,7 +784,9 @@ void WorkflowExecutor::launch_single_node(const QString& node_id) {
                 },
                 Qt::QueuedConnection);
         };
-        if (nd.type == QLatin1String(research::kNodeType))
+        if (nd.type == QLatin1String(research::kNodeType) && *research_backend == research::ResearchBackend::ExternalCouncil)
+            execute_council_research(this, node_id, node_params.value("research_root").toString(), inputs, std::move(complete));
+        else if (nd.type == QLatin1String(research::kNodeType))
             execute_workbench_research(this, node_id, node_params.value("research_root").toString(), *research_agent, inputs,
                                        std::move(complete));
         else

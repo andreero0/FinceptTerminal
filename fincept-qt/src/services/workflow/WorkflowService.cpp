@@ -289,7 +289,9 @@ void collect_rows(const WorkflowDef& wf, bool live_mode, const QString& via, int
                 continue; // nested research is not granted by the local Execute action
             launches_research = true;
             const auto agent = research::configured_agent(nd.parameters);
-            const QString account = !agent ? WorkflowService::tr("Invalid research agent")
+            const auto backend = research::configured_backend(nd.parameters);
+            const QString account = backend == research::ResearchBackend::ExternalCouncil ? QStringLiteral("Full Council (external Orca)")
+                : !agent ? WorkflowService::tr("Invalid research agent")
                 : *agent == services::coding_agents::AgentKind::Claude ? QStringLiteral("Claude Code (Opus 5.5)")
                                                                       : QStringLiteral("Codex");
             detail = QStringLiteral("  %1").arg(
@@ -428,8 +430,12 @@ QVector<WorkflowService::ValidationIssue> WorkflowService::validate(const Workfl
             }
         }
 
-        if (nd.type == QLatin1String(research::kNodeType) && !research::configured_agent(nd.parameters))
-            issues.append({nd.id, tr("Research Agent must be a literal codex or claude selection.")});
+        if (nd.type == QLatin1String(research::kNodeType)) {
+            if (!research::configured_agent(nd.parameters))
+                issues.append({nd.id, tr("Research Agent must be a literal codex or claude selection.")});
+            if (!research::configured_backend(nd.parameters))
+                issues.append({nd.id, tr("Research Backend must be a literal native or full_council selection.")});
+        }
 
         // Mode must be one of the two exact values — the bridges treat anything else as live.
         if (WorkflowExecutor::is_moded_order_type(nd.type) || WorkflowExecutor::is_moded_read_type(nd.type)) {

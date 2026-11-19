@@ -143,6 +143,14 @@ ValidationResult validate_package(const QString& root, const QJsonObject& input)
     p.prompt = utf8.decode(blobs.value("prompt"));
     if (utf8.hasError() || p.prompt.trimmed().isEmpty() || p.prompt.size() > 20000)
         return fail("Research brief must be valid UTF-8, nonempty and at most 20,000 characters.");
+    const auto review_binding = evidence.value("review_binding").toObject();
+    p.reuse_only = (review_binding.value("paid_synthesis_allowed").isBool() &&
+                   !review_binding.value("paid_synthesis_allowed").toBool()) ||
+        p.prompt.contains("REVIEW COST POLICY", Qt::CaseInsensitive) ||
+        p.prompt.contains("no new paid synthesis", Qt::CaseInsensitive) ||
+        p.prompt.contains("no-new-paid", Qt::CaseInsensitive) ||
+        p.prompt.contains("reuse-only", Qt::CaseInsensitive) ||
+        p.prompt.contains("Do not submit or restart ANY You.com", Qt::CaseInsensitive);
     p.evidence_path = input.value("evidence_path").toString();
     p.prompt_path = input.value("prompt_path").toString();
     p.manifest_path = input.value("manifest_path").toString();
@@ -166,10 +174,22 @@ std::optional<services::coding_agents::AgentKind> configured_agent(const QJsonOb
     return std::nullopt;
 }
 
+std::optional<ResearchBackend> configured_backend(const QJsonObject& parameters) {
+    if (!parameters.contains("research_backend"))
+        return ResearchBackend::NativeAgent;
+    const auto value = parameters.value("research_backend");
+    if (value.isString() && value.toString() == "native")
+        return ResearchBackend::NativeAgent;
+    if (value.isString() && value.toString() == "full_council")
+        return ResearchBackend::ExternalCouncil;
+    return std::nullopt;
+}
+
 bool permits_node(const ResearchGrants& grants, int depth, const QString& id, const QString& root,
-                  services::coding_agents::AgentKind agent) {
+                  services::coding_agents::AgentKind agent, ResearchBackend backend) {
     return depth == 0 && !id.isEmpty() && !root.isEmpty() && !root.contains("{{") && QDir::isAbsolutePath(root) &&
-           grants.contains(id) && grants.value(id).root == root && grants.value(id).agent == agent;
+           grants.contains(id) && grants.value(id).root == root && grants.value(id).agent == agent &&
+           grants.value(id).backend == backend;
 }
 
 std::optional<WorkflowDef> confirmed_workflow(const WorkflowDef& workflow, const QSet<QString>& run_node_ids,
@@ -199,21 +219,72 @@ std::optional<WorkflowDef> confirmed_workflow(const WorkflowDef& workflow, const
             matched = &node;
         }
         if (!matched || matched->disabled || matched->type != QLatin1String(kNodeType) ||
-            !configured_agent(matched->parameters))
+            !configured_agent(matched->parameters) || !configured_backend(matched->parameters))
             return fail("Research confirmation no longer matches an enabled research node.");
         if (grant->agent != AgentKind::Claude && grant->agent != AgentKind::Codex)
             return fail("Research confirmation must select Claude Code or Codex.");
+        if (grant->backend != ResearchBackend::NativeAgent && grant->backend != ResearchBackend::ExternalCouncil)
+            return fail("Research confirmation must select a supported research backend.");
+        if (grant->backend == ResearchBackend::ExternalCouncil &&
+            grant->agent != *configured_agent(matched->parameters))
+            return fail("Council confirmation must preserve the saved native agent default.");
         if (!permits_node(grants, 0, matched->id, matched->parameters.value("research_root").toString(),
-                          grant->agent))
+                          grant->agent, grant->backend))
             return fail("Research confirmation no longer matches the evidence folder.");
     }
     WorkflowDef runtime = workflow;
     for (auto& node : runtime.nodes) {
         const auto grant = grants.constFind(node.id);
-        if (grant != grants.cend())
-            node.parameters.insert("agent", grant->agent == AgentKind::Claude ? "claude" : "codex");
+        if (grant != grants.cend()) {
+            node.parameters.insert("research_backend", grant->backend == ResearchBackend::ExternalCouncil ? "full_council" : "native");
+            if (grant->backend == ResearchBackend::NativeAgent)
+                node.parameters.insert("agent", grant->agent == AgentKind::Claude ? "claude" : "codex");
+        }
     }
     return runtime;
+}
+
+QJsonObject council_request(const ValidatedPackage& p, const QString& root, const QString& directory) {
+    return {{"schema_version", 1}, {"research_root", root}, {"package_dir", p.package_dir},
+            {"analysis_dir", directory}, {"request_id", p.request_id}, {"ticker", p.ticker},
+            {"evidence_path", p.evidence_path}, {"prompt_path", p.prompt_path}, {"manifest_path", p.manifest_path},
+            {"evidence_sha256", p.evidence_sha256}, {"prompt_sha256", p.prompt_sha256},
+            {"manifest_sha256", p.manifest_sha256}, {"synthesis_policy", p.reuse_only ? "reuse_only" : "deep_once"}};
+}
+
+bool validate_council_response(const QJsonObject& request, const QJsonObject& response, QString* error) {
+    auto fail = [&](const QString& message) { if (error) *error = message; return false; };
+    if (error) error->clear();
+    if (response.value("schema_version").toInt() != 1 || !response.value("ok").isBool() ||
+        !response.value("completed").isBool())
+        return fail("Council helper returned an invalid receipt schema; launch status is unknown.");
+    for (const auto* key : {"request_id", "ticker", "analysis_dir"})
+        if (response.value(key) != request.value(key))
+            return fail("Council receipt belongs to a different request, company or analysis folder.");
+    const QString state = response.value("state").toString();
+    static const QSet<QString> states{"prepared", "launch_pending", "handoff_accepted", "externally_running",
+        "start_unknown", "observation_unknown", "validating", "completed", "partial", "failed"};
+    if (!states.contains(state) || response.value("completed").toBool() != (state == "completed"))
+        return fail("Council helper returned an unsupported or contradictory completion state.");
+    if (state != "completed") {
+        if (!response.value("report_path").toString().isEmpty())
+            return fail("An unfinished Council cannot publish a completed report.");
+        return true;
+    }
+    const QString directory = request.value("analysis_dir").toString();
+    const QString report = response.value("report_path").toString();
+    const QString manifest = response.value("artifact_manifest_path").toString();
+    if (!response.value("ok").toBool() || response.value("backend").toString() != "external_council" ||
+        !is_safe_report_path(request.value("research_root").toString(), directory, report) ||
+        QFileInfo(report).size() <= 0 || QFileInfo(report).size() > 2 * 1024 * 1024 ||
+        manifest != directory + "/council-artifacts/Imported-Manifest.json" ||
+        !research_policy_detail::safe_existing_path(manifest, false) || QFileInfo(manifest).size() <= 0 ||
+        QFileInfo(manifest).size() > 2 * 1024 * 1024)
+        return fail("Council completion lacks a safe validated report and artifact manifest.");
+    for (const auto* key : {"run_id", "task_id", "dispatch_id", "coordinator_terminal"})
+        if (!response.value(key).isString() || response.value(key).toString().isEmpty())
+            return fail("Council completion is missing its external execution identity.");
+    return true;
 }
 
 QString analysis_directory(const ValidatedPackage& p, const QUuid& id) {

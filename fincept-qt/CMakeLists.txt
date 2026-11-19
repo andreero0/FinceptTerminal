@@ -1435,6 +1435,7 @@ set(SERVICE_SOURCES
     src/services/workflow/WorkflowExecutor.cpp
     src/services/workflow/WorkbenchResearchPolicy.cpp
     src/services/workflow/WorkbenchResearchOperation.cpp
+    src/services/workflow/CouncilResearchService.cpp
     src/services/workflow/ExpressionEngine.cpp
 
     src/services/pushpins/PushpinService.cpp
@@ -2087,6 +2088,7 @@ set(SCREEN_SOURCES
     src/screens/node_editor/properties/NodePropertiesPanel.cpp
     src/screens/node_editor/properties/ParameterWidgets.cpp
     src/screens/node_editor/properties/ExecutionResultsPanel.cpp
+    src/screens/node_editor/properties/CouncilRunsDialog.cpp
     src/screens/node_editor/toolbar/NodeEditorToolbar.cpp
     src/screens/node_editor/toolbar/DeployDialog.cpp
 
@@ -4379,3 +4381,9 @@ endif()
 
 # Keep the new testable lifecycle leaf out of unity batches; existing source grouping stays stable.
 set_source_files_properties(src/services/equity/EquityResearchServiceLifecycle.cpp PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
+
+# Keep new Council translation units out of unity so existing batches do not shift.
+set_source_files_properties(
+    src/services/workflow/CouncilResearchService.cpp
+    src/screens/node_editor/properties/CouncilRunsDialog.cpp
+    PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)

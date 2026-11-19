@@ -43,6 +43,7 @@
 #include "services/agents/AgentService.h"
 #include "services/connectors/ConnectorService.h"
 #include "services/coding_agents/CodingAgentService.h"
+#include "services/workflow/CouncilResearchService.h"
 #include "services/alpha_arena/ArenaEngine.h"
 #include "services/alpha_arena/ArenaSelftest.h"
 #include "services/billing/FeeDiscountService.h"
@@ -1369,6 +1370,9 @@ int main(int argc, char* argv[]) {
     // arm recurring schedules (no-op when none are enabled).
     QTimer::singleShot(0, &app, []() {
         fincept::services::coding_agents::CodingAgentService::instance().initialize_deferred();
+        // Reconcile exact saved external handoffs without restarting them. This
+        // also imports completed reports and settles owned-workspace cleanup.
+        fincept::workflow::CouncilResearchService::instance();
     });
 
     LOG_INFO("App", "Application ready");

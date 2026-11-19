@@ -10,6 +10,7 @@
 #include "screens/node_editor/canvas/NodeScene.h"
 #include "screens/node_editor/palette/NodePalette.h"
 #include "screens/node_editor/properties/ExecutionResultsPanel.h"
+#include "screens/node_editor/properties/CouncilRunsDialog.h"
 #include "screens/node_editor/properties/NodePropertiesPanel.h"
 #include "screens/node_editor/toolbar/DeployDialog.h"
 #include "screens/node_editor/toolbar/NodeEditorToolbar.h"
@@ -387,6 +388,7 @@ void NodeEditorScreen::wire_signals() {
     connect(toolbar_, &NodeEditorToolbar::execute_clicked, this, &NodeEditorScreen::on_execute);
     connect(toolbar_, &NodeEditorToolbar::templates_clicked, this, &NodeEditorScreen::on_show_templates);
     connect(toolbar_, &NodeEditorToolbar::deploy_clicked, this, &NodeEditorScreen::on_deploy);
+    connect(toolbar_, &NodeEditorToolbar::council_runs_clicked, this, [this] { show_council_runs(this); });
     connect(toolbar_, &NodeEditorToolbar::name_changed, this, [this]() { mark_dirty(); });
 
     // ── Undo stack state ───────────────────────────────────────────
@@ -987,14 +989,16 @@ bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action,
         auto* heading = new QLabel(tr("Choose an agent for this research run"), &dialog);
         layout->addWidget(heading);
         auto* explanation = new QLabel(
-            tr("Research starts automatically after evidence collection. Each step uses the selected agent's "
-               "signed-in account and usage allowance, in Analysis mode with scoped public Fincept tools. "
-               "Reports are saved separately.\n\n"
+            tr("Research starts automatically after evidence collection. Claude and Codex use their selected signed-in "
+               "account in Analysis mode with scoped public Fincept tools. Reports are saved separately.\n\n"
                "Public research calls use your existing Exa, You.com and Bright Data accounts. "
                "If the research brief permits paid You.com research or finance, the tier is deep. "
                "Reuse-only restrictions in the brief still apply. Approval covers only the steps and evidence "
                "folders listed below, for this execution. Global tool settings stay unchanged.\n\n"
-               "These choices apply to this run only. The workflow's saved agent defaults stay unchanged."), &dialog);
+               "Full Council runs separately in Orca using your existing council setup and external agent permissions; "
+               "it is not the native restricted profile. Fincept Stop or quit does not stop its agents. "
+               "View progress and reports in COUNCIL RUNS, including after reopening Fincept.\n\n"
+               "These choices apply to this run only. The workflow's saved defaults stay unchanged."), &dialog);
         explanation->setTextFormat(Qt::PlainText);
         explanation->setWordWrap(true);
         layout->addWidget(explanation);
@@ -1008,7 +1012,8 @@ bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action,
             if (node.disabled || node.type != QLatin1String(research::kNodeType))
                 continue;
             const auto saved_agent = research::configured_agent(node.parameters);
-            if (!saved_agent)
+            const auto saved_backend = research::configured_backend(node.parameters);
+            if (!saved_agent || !saved_backend)
                 return false; // Validation normally catches this before the dialog.
             const QString name = node.name.isEmpty() ? node.type : node.name;
             auto* label = new QLabel(name, choices);
@@ -1019,8 +1024,9 @@ bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action,
             selector->setAccessibleName(tr("Research agent for %1").arg(name));
             selector->addItem(tr("Claude Code — signed-in account · Opus 5.5"), "claude");
             selector->addItem(tr("Codex — signed-in account · configured CLI model"), "codex");
-            selector->setCurrentIndex(selector->findData(
-                *saved_agent == services::coding_agents::AgentKind::Claude ? "claude" : "codex"));
+            selector->addItem(tr("Full Council — existing council · runs externally in Orca"), "full_council");
+            selector->setCurrentIndex(selector->findData(*saved_backend == research::ResearchBackend::ExternalCouncil
+                ? "full_council" : *saved_agent == services::coding_agents::AgentKind::Claude ? "claude" : "codex"));
             label->setBuddy(selector);
             choices_layout->addWidget(selector);
             auto* folder = new QLabel(tr("Evidence folder: %1").arg(node.parameters.value("research_root").toString()), choices);
@@ -1047,10 +1053,14 @@ bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action,
             const auto choice = agent_choices.constFind(node.id);
             if (choice == agent_choices.cend())
                 continue;
-            const auto agent = research::configured_agent({{"agent", (*choice)->currentData().toString()}});
+            const QString selected = (*choice)->currentData().toString();
+            const auto backend = selected == "full_council" ? research::ResearchBackend::ExternalCouncil
+                                                            : research::ResearchBackend::NativeAgent;
+            const auto agent = research::configured_agent(backend == research::ResearchBackend::ExternalCouncil
+                ? node.parameters : QJsonObject{{"agent", selected}});
             if (!agent)
                 return false;
-            research_grants->insert(node.id, {node.parameters.value("research_root").toString(), *agent});
+            research_grants->insert(node.id, {node.parameters.value("research_root").toString(), *agent, backend});
         }
         if (money_rows.isEmpty() && other_rows.isEmpty())
             return true;

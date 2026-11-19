@@ -17,9 +17,12 @@ inline constexpr const char* kResearchToolProfile = "public-research-v2";
 // Only local, literal node settings choose the account. Collection/source JSON
 // cannot grant execution or change the fixed read-only research profile.
 std::optional<services::coding_agents::AgentKind> configured_agent(const QJsonObject& parameters);
+enum class ResearchBackend { NativeAgent, ExternalCouncil };
+std::optional<ResearchBackend> configured_backend(const QJsonObject& parameters);
 struct ExecutionGrant {
     QString root;
     services::coding_agents::AgentKind agent = services::coding_agents::AgentKind::Codex;
+    ResearchBackend backend = ResearchBackend::NativeAgent;
 };
 using ResearchGrants = QHash<QString, ExecutionGrant>;
 // Build a run-only copy from the exact confirmation grants. Validate every
@@ -36,6 +39,7 @@ bool is_public_citation(const QUrl& url);
 struct ValidatedPackage {
     QString request_id, ticker, package_dir, evidence_path, prompt_path, manifest_path;
     QString evidence_sha256, prompt_sha256, manifest_sha256, prompt;
+    bool reuse_only = false;
 };
 struct ValidationResult {
     ValidatedPackage package;
@@ -45,7 +49,12 @@ struct ValidationResult {
 // These functions do not read CURRENT: the input is one immutable, hash-pinned snapshot.
 ValidationResult validate_package(const QString& research_root, const QJsonObject& collection_result);
 bool permits_node(const ResearchGrants& grants, int depth, const QString& node_id,
-                  const QString& configured_root, services::coding_agents::AgentKind configured_agent);
+                  const QString& configured_root, services::coding_agents::AgentKind configured_agent,
+                  ResearchBackend backend = ResearchBackend::NativeAgent);
+// The helper receives only this fixed local request schema, never commands from evidence.
+QJsonObject council_request(const ValidatedPackage& package, const QString& root, const QString& analysis_dir);
+// Validate a helper receipt against the native request before showing success or a report.
+bool validate_council_response(const QJsonObject& request, const QJsonObject& response, QString* error);
 QString analysis_directory(const ValidatedPackage& package, const QUuid& analysis_id);
 // A durable, exclusive reservation makes replay/retry of this package fail closed.
 QString reserve_analysis_directory(const ValidatedPackage& package, QString* error);

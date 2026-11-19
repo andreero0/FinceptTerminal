@@ -40,6 +40,7 @@ class NodeEditorToolbar : public QWidget {
     void name_changed(const QString& name);
     void templates_clicked();
     void deploy_clicked();
+    void council_runs_clicked();
 
   protected:
     void showEvent(QShowEvent* event) override;
@@ -65,6 +66,7 @@ class NodeEditorToolbar : public QWidget {
     QPushButton* export_btn_ = nullptr;
     QPushButton* templates_btn_ = nullptr;
     QPushButton* deploy_btn_ = nullptr;
+    QPushButton* council_runs_btn_ = nullptr;
     QPushButton* execute_btn_ = nullptr;
 };
 

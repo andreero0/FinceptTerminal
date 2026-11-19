@@ -62,6 +62,7 @@ class ExecutionResultsPanel : public QWidget {
     QVBoxLayout* results_layout_ = nullptr;
     QHash<QString, QWidget*> running_cards_; // node id -> its RUNNING placeholder
     bool collapsed_ = false;
+    bool external_council_pending_ = false;
     int node_count_ = 0;
     int error_count_ = 0;
     int skipped_count_ = 0;

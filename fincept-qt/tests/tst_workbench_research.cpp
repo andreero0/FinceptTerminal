@@ -119,6 +119,15 @@ class TstWorkbenchResearch : public QObject {
     void partial_execution_grants_only_scheduled_research();
     void constructs_read_only_requests_from_trusted_selection_data();
     void constructs_read_only_requests_from_trusted_selection();
+    void council_backend_defaults_and_grants();
+    void council_backend_rejects_dynamic_and_invalid_values();
+    void council_selection_preserves_native_default();
+    void council_request_restricts_paid_synthesis_data();
+    void council_request_restricts_paid_synthesis();
+    void council_receipts_fail_closed_data();
+    void council_receipts_fail_closed();
+    void council_completed_receipt_requires_safe_artifacts_data();
+    void council_completed_receipt_requires_safe_artifacts();
     void analysis_directories_preserve_previous_runs();
     void rejects_signed_invalid_or_oversized_briefs_data();
     void rejects_signed_invalid_or_oversized_briefs();
@@ -473,6 +482,146 @@ void TstWorkbenchResearch::constructs_read_only_requests_from_trusted_selection(
     QVERIFY(request.prompt.contains(result.package.evidence_path));
     QVERIFY(request.title.contains(f.ticker));
 }
+void TstWorkbenchResearch::council_backend_defaults_and_grants() {
+    using Backend = research::ResearchBackend;
+    QCOMPARE(*research::configured_backend({}), Backend::NativeAgent);
+    QCOMPARE(*research::configured_backend({{"research_backend", "native"}}), Backend::NativeAgent);
+    QCOMPARE(*research::configured_backend({{"research_backend", "full_council"}}), Backend::ExternalCouncil);
+    research::ResearchGrants grants{{"node", {"/public/research", ca::AgentKind::Claude, Backend::ExternalCouncil}}};
+    QVERIFY(research::permits_node(grants, 0, "node", "/public/research", ca::AgentKind::Claude, Backend::ExternalCouncil));
+    QVERIFY(!research::permits_node(grants, 0, "node", "/public/research", ca::AgentKind::Claude));
+    QVERIFY(!research::permits_node(grants, 1, "node", "/public/research", ca::AgentKind::Claude, Backend::ExternalCouncil));
+    QVERIFY(!research::permits_node(grants, 0, "node", "/public/research", ca::AgentKind::Codex, Backend::ExternalCouncil));
+}
+void TstWorkbenchResearch::council_backend_rejects_dynamic_and_invalid_values() {
+    for (const QJsonValue& value : {QJsonValue("{{input.backend}}"), QJsonValue("council"), QJsonValue(""),
+                                  QJsonValue(true), QJsonValue(QJsonValue::Null), QJsonValue(3)})
+        QVERIFY(!research::configured_backend({{"research_backend", value}}));
+}
+void TstWorkbenchResearch::council_selection_preserves_native_default() {
+    using Backend = research::ResearchBackend;
+    for (const QString& saved_agent : {QString("claude"), QString("codex"), QString()}) {
+        fincept::workflow::NodeDef node;
+        node.id = "research";
+        node.type = research::kNodeType;
+        node.parameters = {{"research_root", "/public/research"}};
+        if (!saved_agent.isEmpty()) node.parameters.insert("agent", saved_agent);
+        fincept::workflow::WorkflowDef saved;
+        saved.nodes = {node};
+        const auto agent = *research::configured_agent(node.parameters);
+        research::ResearchGrants grants{{node.id, {"/public/research", agent, Backend::ExternalCouncil}}};
+        QString error;
+        const auto runtime = research::confirmed_workflow(saved, {node.id}, grants, &error);
+        QVERIFY2(runtime.has_value(), qPrintable(error));
+        QCOMPARE(saved.nodes.first().parameters, node.parameters);
+        QCOMPARE(runtime->nodes.first().parameters.value("agent"), node.parameters.value("agent"));
+        QCOMPARE(*research::configured_backend(runtime->nodes.first().parameters), Backend::ExternalCouncil);
+        grants[node.id].agent = agent == ca::AgentKind::Claude ? ca::AgentKind::Codex : ca::AgentKind::Claude;
+        QVERIFY(!research::confirmed_workflow(saved, {node.id}, grants, &error));
+        grants[node.id].agent = agent;
+        grants[node.id].backend = static_cast<Backend>(999);
+        QVERIFY(!research::confirmed_workflow(saved, {node.id}, grants, &error));
+        grants[node.id] = {"/public/research", ca::AgentKind::Codex, Backend::NativeAgent};
+        const auto back_to_native = research::confirmed_workflow(*runtime, {node.id}, grants, &error);
+        QVERIFY(back_to_native.has_value());
+        QCOMPARE(*research::configured_backend(back_to_native->nodes.first().parameters), Backend::NativeAgent);
+        QCOMPARE(*research::configured_agent(back_to_native->nodes.first().parameters), ca::AgentKind::Codex);
+    }
+}
+void TstWorkbenchResearch::council_request_restricts_paid_synthesis_data() {
+    QTest::addColumn<QString>("brief");
+    QTest::addColumn<bool>("binding_denies");
+    QTest::addColumn<QString>("expected");
+    QTest::newRow("ordinary-shared-deep") << QStringLiteral("Normal research brief") << false << QStringLiteral("deep_once");
+    QTest::newRow("binding-denies") << QStringLiteral("Normal research brief") << true << QStringLiteral("reuse_only");
+    QTest::newRow("review-policy") << QStringLiteral("REVIEW COST POLICY: reuse supplied evidence") << false << QStringLiteral("reuse_only");
+    QTest::newRow("plain-ban") << QStringLiteral("No new paid synthesis.") << false << QStringLiteral("reuse_only");
+    QTest::newRow("hyphenated-ban") << QStringLiteral("No-new-paid-research") << false << QStringLiteral("reuse_only");
+    QTest::newRow("exact-ant-ban") << QStringLiteral("Do not submit or restart ANY You.com Finance or Research synthesis task.") << false << QStringLiteral("reuse_only");
+}
+void TstWorkbenchResearch::council_request_restricts_paid_synthesis() {
+    QFETCH(QString, brief);
+    QFETCH(bool, binding_denies);
+    QFETCH(QString, expected);
+    PackageFixture f;
+    f.prompt = brief.toUtf8();
+    if (binding_denies) f.evidence.insert("review_binding", QJsonObject{{"paid_synthesis_allowed", false}});
+    QVERIFY(f.publish());
+    const auto package = research::validate_package(f.root, f.collection);
+    QVERIFY2(package.ok(), qPrintable(package.error));
+    QString error;
+    const QString directory = research::reserve_analysis_directory(package.package, &error);
+    QVERIFY2(!directory.isEmpty(), qPrintable(error));
+    const auto request = research::council_request(package.package, f.root, directory);
+    QCOMPARE(request.value("synthesis_policy").toString(), expected);
+    QCOMPARE(request.value("evidence_sha256"), f.collection.value("evidence_sha256"));
+    QCOMPARE(request.value("analysis_dir").toString(), directory);
+    QCOMPARE(request.value("request_id").toString(), f.request_id);
+    QVERIFY(!request.contains("agent"));
+    QVERIFY(!request.contains("model"));
+    QVERIFY(!request.contains("command"));
+    QVERIFY(!request.contains("research_tool_profile"));
+}
+void TstWorkbenchResearch::council_receipts_fail_closed_data() {
+    QTest::addColumn<QString>("mutation");
+    for (const auto* value : {"wrong-request", "wrong-ticker", "wrong-folder", "bad-schema", "missing-ok", "missing-completed",
+                             "unknown-state", "handoff-is-not-complete", "report-before-complete", "partial-with-report"})
+        QTest::newRow(value) << QString::fromLatin1(value);
+}
+void TstWorkbenchResearch::council_receipts_fail_closed() {
+    QFETCH(QString, mutation);
+    const QJsonObject request{{"request_id", "known"}, {"ticker", "MU"}, {"analysis_dir", "/bound/folder"}};
+    QJsonObject response{{"schema_version", 1}, {"ok", true}, {"completed", false}, {"state", "handoff_accepted"},
+                         {"request_id", "known"}, {"ticker", "MU"}, {"analysis_dir", "/bound/folder"}, {"report_path", ""}};
+    QString error;
+    QVERIFY(research::validate_council_response(request, response, &error));
+    if (mutation == "wrong-request") response.insert("request_id", "other");
+    else if (mutation == "wrong-ticker") response.insert("ticker", "ANT");
+    else if (mutation == "wrong-folder") response.insert("analysis_dir", "/other/folder");
+    else if (mutation == "bad-schema") response.insert("schema_version", 2);
+    else if (mutation == "missing-ok") response.remove("ok");
+    else if (mutation == "missing-completed") response.remove("completed");
+    else if (mutation == "unknown-state") response.insert("state", "succeeded");
+    else if (mutation == "handoff-is-not-complete") response.insert("completed", true);
+    else if (mutation == "report-before-complete") response.insert("report_path", "/bound/folder/RESULT.md");
+    else if (mutation == "partial-with-report") { response.insert("state", "partial"); response.insert("report_path", "/bound/folder/RESULT.md"); }
+    QVERIFY(!research::validate_council_response(request, response, &error));
+    QVERIFY(!error.isEmpty());
+}
+void TstWorkbenchResearch::council_completed_receipt_requires_safe_artifacts_data() {
+    QTest::addColumn<bool>("with_worker_terminal");
+    QTest::newRow("terminal-worker") << true;
+    QTest::newRow("chat-worker-no-terminal") << false;
+}
+void TstWorkbenchResearch::council_completed_receipt_requires_safe_artifacts() {
+    QFETCH(bool, with_worker_terminal);
+    PackageFixture f;
+    QVERIFY(f.valid);
+    const auto package = research::validate_package(f.root, f.collection);
+    QVERIFY(package.ok());
+    QString error;
+    const QString directory = research::reserve_analysis_directory(package.package, &error);
+    QVERIFY(!directory.isEmpty());
+    const auto request = research::council_request(package.package, f.root, directory);
+    QJsonObject response{{"schema_version", 1}, {"ok", true}, {"completed", true}, {"state", "completed"},
+                         {"request_id", f.request_id}, {"ticker", f.ticker}, {"analysis_dir", directory},
+                         {"backend", "external_council"}, {"report_path", directory + "/RESULT.md"},
+                         {"artifact_manifest_path", directory + "/council-artifacts/Imported-Manifest.json"},
+                         {"run_id", "run"}, {"task_id", "task"}, {"dispatch_id", "dispatch"},
+                         {"coordinator_terminal", "coordinator"}, {"worker_terminal", with_worker_terminal ? "worker" : ""}, {"can_open", false}};
+    QVERIFY(!research::validate_council_response(request, response, &error));
+    QVERIFY(write_bytes(directory + "/RESULT.md", "A synthetic validated helper result.\n"));
+    QVERIFY(!research::validate_council_response(request, response, &error));
+    QVERIFY(QDir().mkpath(directory + "/council-artifacts"));
+    QVERIFY(write_bytes(directory + "/council-artifacts/Imported-Manifest.json", "{}\n"));
+    QVERIFY2(research::validate_council_response(request, response, &error), qPrintable(error));
+    auto missing_identity = response;
+    missing_identity.remove("dispatch_id");
+    QVERIFY(!research::validate_council_response(request, missing_identity, &error));
+    response.insert("report_path", f.package_dir + "/RESULT.md");
+    QVERIFY(!research::validate_council_response(request, response, &error));
+}
+
 void TstWorkbenchResearch::analysis_directories_preserve_previous_runs() {
     PackageFixture f;
     QVERIFY(f.valid);

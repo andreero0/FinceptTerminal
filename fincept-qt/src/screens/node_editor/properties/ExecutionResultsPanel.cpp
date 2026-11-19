@@ -2,6 +2,7 @@
 
 #include "ui/theme/Theme.h"
 #include "services/workflow/WorkbenchResearchPolicy.h"
+#include "screens/node_editor/properties/CouncilRunsDialog.h"
 
 #include <QClipboard>
 #include <QCoreApplication>
@@ -123,12 +124,21 @@ QWidget* erp_result_card(const NodeExecutionResult& result, const QString& node_
     // The executor marks a node that never ran (branch not taken / gate not passed) with _skipped.
     const bool skipped = ok && result.output.isObject() && result.output.toObject().value("_skipped").toBool(false);
     const QString state = !ok ? QStringLiteral("error") : skipped ? QStringLiteral("skipped") : QStringLiteral("ok");
-    const QString badge = !ok ? erp_tr("FAILED") : skipped ? erp_tr("SKIPPED") : erp_tr("OK");
+    const bool council_handoff = result.output.isObject() &&
+        result.output.toObject().value("record_kind").toString() == "external_council_handoff" &&
+        !result.output.toObject().value("completed").toBool();
+    const QString badge = !ok ? erp_tr("FAILED") : skipped ? erp_tr("SKIPPED") : council_handoff ? erp_tr("HANDOFF") : erp_tr("OK");
     const QString title = node_label.isEmpty() ? result.node_id.left(8) + "…" : node_label;
 
     auto* card = erp_make_card(state, badge, title, result.node_id, skipped ? QString() : erp_duration(result.duration_ms));
     auto* vl = qobject_cast<QVBoxLayout*>(card->layout());
 
+    if (result.output.isObject() && result.output.toObject().value("record_kind").toString() == "external_council_handoff") {
+        auto* progress = new QPushButton(erp_tr("COUNCIL PROGRESS & REPORTS"), card);
+        const QString directory = result.output.toObject().value("analysis_dir").toString();
+        QObject::connect(progress, &QPushButton::clicked, card, [card, directory] { show_council_runs(card, directory); });
+        vl->addWidget(progress);
+    }
     if (!ok) {
         auto* err = erp_label(result.error.isEmpty() ? erp_tr("Unknown error") : result.error, "resultError");
         err->setWordWrap(true);
@@ -404,6 +414,7 @@ void ExecutionResultsPanel::clear() {
     node_count_ = 0;
     error_count_ = 0;
     skipped_count_ = 0;
+    external_council_pending_ = false;
     copy_buffer_.clear();
     run_state_ = RunState::Idle;
     refresh_node_counter();
@@ -467,6 +478,9 @@ void ExecutionResultsPanel::update_node_progress(const QString& node_id, const Q
 }
 
 void ExecutionResultsPanel::add_node_result(const NodeExecutionResult& result, const QString& node_label) {
+    if (result.output.isObject() && result.output.toObject().value("record_kind").toString() == "external_council_handoff" &&
+        !result.output.toObject().value("completed").toBool())
+        external_council_pending_ = true;
     ++node_count_;
     const bool skipped =
         result.success && result.output.isObject() && result.output.toObject().value("_skipped").toBool(false);
@@ -527,7 +541,7 @@ void ExecutionResultsPanel::set_finished(const WorkflowExecutionResult& result) 
         insert_card(erp_result_card(nr, tr("Workflow")));
     }
     refresh_status_label();
-    copy_buffer_ += tr("Result: %1 in %2").arg(result.success ? tr("completed") : tr("failed: %1").arg(result.error),
+    copy_buffer_ += tr("Result: %1 in %2").arg(result.success ? (external_council_pending_ ? tr("collection finished; external Council status is tracked separately") : tr("completed")) : tr("failed: %1").arg(result.error),
                                                 erp_duration(result.total_duration_ms)) +
                     "\n";
 }
@@ -565,11 +579,12 @@ void ExecutionResultsPanel::refresh_status_label() {
             state = QStringLiteral("running");
             break;
         case RunState::Done:
-            text = tr("DONE  %1").arg(erp_duration(last_total_ms_));
+            text = external_council_pending_ ? tr("COLLECTION FINISHED — CHECK COUNCIL STATUS")
+                                             : tr("DONE  %1").arg(erp_duration(last_total_ms_));
             state = QStringLiteral("done");
             break;
         case RunState::Stopped:
-            text = tr("STOPPED");
+            text = external_council_pending_ ? tr("WORKFLOW STOPPED — EXTERNAL COUNCIL MAY CONTINUE") : tr("STOPPED");
             state = QStringLiteral("failed");
             break;
         case RunState::Failed:
