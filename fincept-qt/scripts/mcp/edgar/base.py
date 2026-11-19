@@ -396,8 +396,8 @@ def search_filings(ticker_or_cik: str, form: str = "8-K", months_back: int = 12)
         company = Company(ticker_or_cik)
         filings = company.get_filings(form=form)
         results = []
-        for f in filings:
-            filed = str(f.filed)
+        for f in filings or []:
+            filed = str(f.filing_date)
             if filed < cutoff:
                 break
             results.append({
@@ -431,7 +431,7 @@ def get_filing_documents(ticker_or_cik: str, form: str = "10-K") -> Dict[str, An
         return {
             "success": True,
             "form": form,
-            "filed": str(latest.filed),
+            "filed": str(latest.filing_date),
             "accession_number": str(latest.accession_no),
             "documents": docs
         }

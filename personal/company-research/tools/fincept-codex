@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Fincept-only Codex launcher: pin its default exec model, preserve explicit choices.
+
+Select this executable in Agent Workbench's Codex CLI path setting. It delegates
+version probes and MCP discovery unchanged to ~/.local/bin/codex. Only an exec
+invocation without a command-line model override receives the tested ChatGPT-plan
+model below. This does not edit Codex's global configuration or permissions.
+"""
+import os
+from pathlib import Path
+import re
+import sys
+
+DEFAULT_EXEC_MODEL = "gpt-6-astra"
+_MODEL_ASSIGNMENT = re.compile(r"^\s*(?:model|\"model\"|'model')\s*=")
+
+
+def exec_arguments(arguments):
+    """Return argv preserving every supplied token; insert only a missing model."""
+    args = list(arguments)
+    if not args or args[0] != "exec":
+        return args
+    index = 1
+    while index < len(args):
+        argument = args[index]
+        if argument == "--":
+            break  # subsequent tokens are prompt data, never model options
+        if argument in ("-m", "--model") or argument.startswith("--model="):
+            return args  # malformed explicit choices are the real CLI's error
+        if argument.startswith("-m") and not argument.startswith("--"):
+            return args
+        if argument in ("-c", "--config"):
+            if index + 1 < len(args) and _MODEL_ASSIGNMENT.match(args[index + 1]):
+                return args
+            index += 2  # a config value is not another option
+            continue
+        if argument.startswith("--config=") and _MODEL_ASSIGNMENT.match(argument[len("--config="):]):
+            return args
+        if argument.startswith("-c") and not argument.startswith("--") and _MODEL_ASSIGNMENT.match(argument[2:]):
+            return args
+        # These consume a token that could happen to begin with -m. Do not
+        # reinterpret user data such as a filename as a model flag.
+        if argument in ("-i", "--image", "-p", "--profile", "-s", "--sandbox", "-C", "--cd",
+                        "--add-dir", "--output-schema", "-o", "--output-last-message", "--color",
+                        "--enable", "--disable", "--thread-source", "--cyber-access-program"):
+            index += 2
+            continue
+        index += 1
+    position = 2 if len(args) > 1 and args[1] in ("resume", "fork", "review") else 1
+    return args[:position] + ["-m", DEFAULT_EXEC_MODEL] + args[position:]
+
+
+def main(arguments=None):
+    args = sys.argv[1:] if arguments is None else arguments
+    executable = Path.home() / ".local/bin/codex"
+    if executable.resolve() == Path(__file__).resolve():
+        print("fincept-codex: ~/.local/bin/codex points back to this wrapper; refusing recursion", file=sys.stderr)
+        return 126
+    # execv preserves the environment, standard streams and process group. Native
+    # Fincept Stop therefore still owns the actual Codex process and its children.
+    try:
+        os.execv(str(executable), [str(executable), *exec_arguments(args)])
+    except OSError as error:
+        print("fincept-codex: cannot execute the installed Codex CLI: " + str(error), file=sys.stderr)
+        return 126
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
