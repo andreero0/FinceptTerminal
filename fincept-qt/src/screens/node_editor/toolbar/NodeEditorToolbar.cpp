@@ -112,8 +112,9 @@ void NodeEditorToolbar::set_executing(bool running) {
 
     running_ = running;
     execute_btn_->setText(running ? tr("STOP") : tr("EXECUTE"));
-    execute_btn_->setToolTip(running ? tr("Stop the workflow (press again to abandon waiting nodes). External Councils continue in Orca.")
-                                     : tr("Run this workflow once now in its current mode (Ctrl+Enter)."));
+    execute_btn_->setToolTip(
+        running ? tr("Stop the workflow (press again to abandon waiting nodes). External Councils continue in Orca.")
+                : tr("Run this workflow once now in its current mode (Ctrl+Enter)."));
     execute_btn_->setStyleSheet(running ? stop_style : accent_btn_style());
 }
 
@@ -278,7 +279,8 @@ void NodeEditorToolbar::build_ui() {
     council_runs_btn_ = new QPushButton(tr("COUNCIL RUNS"));
     council_runs_btn_->setObjectName("councilRunsButton");
     council_runs_btn_->setStyleSheet(btn_style());
-    council_runs_btn_->setToolTip(tr("View external Council progress, reports and member reviews, including previous handoffs"));
+    council_runs_btn_->setToolTip(
+        tr("View external Council progress, reports and member reviews, including previous handoffs"));
     layout->addWidget(council_runs_btn_);
     connect(council_runs_btn_, &QPushButton::clicked, this, &NodeEditorToolbar::council_runs_clicked);
 

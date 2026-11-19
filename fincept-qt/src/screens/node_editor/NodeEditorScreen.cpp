@@ -9,8 +9,8 @@
 #include "screens/node_editor/canvas/NodeItem.h"
 #include "screens/node_editor/canvas/NodeScene.h"
 #include "screens/node_editor/palette/NodePalette.h"
-#include "screens/node_editor/properties/ExecutionResultsPanel.h"
 #include "screens/node_editor/properties/CouncilRunsDialog.h"
+#include "screens/node_editor/properties/ExecutionResultsPanel.h"
 #include "screens/node_editor/properties/NodePropertiesPanel.h"
 #include "screens/node_editor/toolbar/DeployDialog.h"
 #include "screens/node_editor/toolbar/NodeEditorToolbar.h"
@@ -998,7 +998,8 @@ bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action,
                "Full Council runs separately in Orca using your existing council setup and external agent permissions; "
                "it is not the native restricted profile. Fincept Stop or quit does not stop its agents. "
                "View progress and reports in COUNCIL RUNS, including after reopening Fincept.\n\n"
-               "These choices apply to this run only. The workflow's saved defaults stay unchanged."), &dialog);
+               "These choices apply to this run only. The workflow's saved defaults stay unchanged."),
+            &dialog);
         explanation->setTextFormat(Qt::PlainText);
         explanation->setWordWrap(true);
         layout->addWidget(explanation);
@@ -1025,11 +1026,14 @@ bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action,
             selector->addItem(tr("Claude Code — signed-in account · Opus 5.5"), "claude");
             selector->addItem(tr("Codex — signed-in account · configured CLI model"), "codex");
             selector->addItem(tr("Full Council — existing council · runs externally in Orca"), "full_council");
-            selector->setCurrentIndex(selector->findData(*saved_backend == research::ResearchBackend::ExternalCouncil
-                ? "full_council" : *saved_agent == services::coding_agents::AgentKind::Claude ? "claude" : "codex"));
+            selector->setCurrentIndex(
+                selector->findData(*saved_backend == research::ResearchBackend::ExternalCouncil ? "full_council"
+                                   : *saved_agent == services::coding_agents::AgentKind::Claude ? "claude"
+                                                                                                : "codex"));
             label->setBuddy(selector);
             choices_layout->addWidget(selector);
-            auto* folder = new QLabel(tr("Evidence folder: %1").arg(node.parameters.value("research_root").toString()), choices);
+            auto* folder =
+                new QLabel(tr("Evidence folder: %1").arg(node.parameters.value("research_root").toString()), choices);
             folder->setTextFormat(Qt::PlainText);
             folder->setWordWrap(true);
             folder->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -1057,7 +1061,8 @@ bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action,
             const auto backend = selected == "full_council" ? research::ResearchBackend::ExternalCouncil
                                                             : research::ResearchBackend::NativeAgent;
             const auto agent = research::configured_agent(backend == research::ResearchBackend::ExternalCouncil
-                ? node.parameters : QJsonObject{{"agent", selected}});
+                                                              ? node.parameters
+                                                              : QJsonObject{{"agent", selected}});
             if (!agent)
                 return false;
             research_grants->insert(node.id, {node.parameters.value("research_root").toString(), *agent, backend});

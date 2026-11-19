@@ -1,0 +1,68 @@
+{
+  "format_tool": "clang-format 18.1.8",
+  "files": [
+    "fincept-qt/src/app/main.cpp",
+    "fincept-qt/src/screens/node_editor/NodeEditorScreen.cpp",
+    "fincept-qt/src/screens/node_editor/properties/CouncilRunsDialog.cpp",
+    "fincept-qt/src/screens/node_editor/properties/ExecutionResultsPanel.cpp",
+    "fincept-qt/src/screens/node_editor/toolbar/NodeEditorToolbar.cpp",
+    "fincept-qt/src/services/workflow/CouncilResearchService.cpp",
+    "fincept-qt/src/services/workflow/CouncilResearchService.h",
+    "fincept-qt/src/services/workflow/WorkbenchResearchPolicy.cpp",
+    "fincept-qt/src/services/workflow/WorkbenchResearchPolicy.h",
+    "fincept-qt/src/services/workflow/WorkflowExecutor.cpp",
+    "fincept-qt/src/services/workflow/WorkflowService.cpp",
+    "fincept-qt/src/services/workflow/nodes/AgentNodes.cpp"
+  ],
+  "adjacent_literal_wrapping_files": [
+    "fincept-qt/src/screens/node_editor/properties/CouncilRunsDialog.cpp",
+    "fincept-qt/src/services/workflow/CouncilResearchService.cpp",
+    "fincept-qt/src/services/workflow/WorkbenchResearchPolicy.cpp"
+  ],
+  "staged_app_untouched": true,
+  "final_source_sha256": {
+    "fincept-qt/src/app/main.cpp": "59e462b118bbf2503d4afbe50e65258d7b3905621aa686f3e39e80c829328790",
+    "fincept-qt/src/screens/node_editor/NodeEditorScreen.cpp": "685aa198ac1fb0f405ab4cdd41cc2215e8fb1401b1c4f0faa6923b2c6c69b5ce",
+    "fincept-qt/src/screens/node_editor/properties/CouncilRunsDialog.cpp": "18ee3dab3fbac20158a8f723f6d59daaa6f60bd214c47a2adf20e6a069061dcd",
+    "fincept-qt/src/screens/node_editor/properties/ExecutionResultsPanel.cpp": "6cab17c3314ceaf4c60015cc7c7bcde2a449aa890fd23677d01b42b13d74153b",
+    "fincept-qt/src/screens/node_editor/toolbar/NodeEditorToolbar.cpp": "4a748d8f5bce6697fb4edeae166ab1cd6588ba9e8c96d8e3cc938510916dc8c4",
+    "fincept-qt/src/services/workflow/CouncilResearchService.cpp": "a35d438dca59282fbe72d66105161ba89bdd766400bffa9348eb5e2d557a025e",
+    "fincept-qt/src/services/workflow/CouncilResearchService.h": "57db6d48a071b0dd310f68ccd798788185953a86f39780dded5c62121707cb62",
+    "fincept-qt/src/services/workflow/WorkbenchResearchPolicy.cpp": "9ec5557b7b27e6bd01286539822309aa4644fe1c7d9a69e9a82a9c690b05db57",
+    "fincept-qt/src/services/workflow/WorkbenchResearchPolicy.h": "0eccb9200a78b9669d05936bd16d1e4d942c19c4a186684bd1cbbd4e6e8b0164",
+    "fincept-qt/src/services/workflow/WorkflowExecutor.cpp": "2183cbda78d6234d47649deb4c3e0546a8c3fddb6706b1c89f09e7e660d46b1a",
+    "fincept-qt/src/services/workflow/WorkflowService.cpp": "01759cbce17363d8d31ccf3f7380df709a92f012e89793b3845e89f3af3e30af",
+    "fincept-qt/src/services/workflow/nodes/AgentNodes.cpp": "ac4d5a9f2f763e782ea3c09f8f6c411b23792e04c6b479ca82b0683fc76806d8"
+  },
+  "phase1_token_verification": {
+    "passed": true,
+    "ignored": "comments, whitespace and include ordering; adjacent string literals concatenated for comparison",
+    "include_membership_identical": true,
+    "approved_semantic_delta_at_phase1": "three constant operands only, values unchanged"
+  },
+  "final_approved_semantic_changes": [
+    {
+      "change": "Eight constant first operands widened explicitly to qsizetype or qint64",
+      "files": {
+        "CouncilResearchService.cpp": 3,
+        "CouncilRunsDialog.cpp": 1,
+        "WorkbenchResearchPolicy.cpp": 2,
+        "ExecutionResultsPanel.cpp": 2
+      },
+      "limits_bytes": [
+        1048576,
+        2097152,
+        4194304
+      ],
+      "bounds_unchanged": true
+    },
+    {
+      "file": "WorkbenchResearchPolicy.cpp",
+      "change": "Cache configured agent/backend after validating the matched node; check both before use; preserve invalid-node rejection and grant comparisons"
+    },
+    {
+      "file": "WorkflowExecutor.cpp",
+      "change": "Check both optionals immediately inside the research-type dispatch branch; use existing complete(false,...) callback if missing; preserve earlier literal/grant checks and single completion; no fallback default"
+    }
+  ]
+}

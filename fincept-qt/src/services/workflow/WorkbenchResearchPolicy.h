@@ -1,13 +1,14 @@
 #pragma once
 
-#include "services/coding_agents/CodingAgentTypes.h"
 #include "screens/node_editor/NodeEditorTypes.h"
+#include "services/coding_agents/CodingAgentTypes.h"
+
 #include <QHash>
 #include <QJsonObject>
-#include <QString>
 #include <QSet>
-#include <QUuid>
+#include <QString>
 #include <QUrl>
+#include <QUuid>
 
 namespace fincept::workflow::research {
 
@@ -48,8 +49,8 @@ struct ValidationResult {
 };
 // These functions do not read CURRENT: the input is one immutable, hash-pinned snapshot.
 ValidationResult validate_package(const QString& research_root, const QJsonObject& collection_result);
-bool permits_node(const ResearchGrants& grants, int depth, const QString& node_id,
-                  const QString& configured_root, services::coding_agents::AgentKind configured_agent,
+bool permits_node(const ResearchGrants& grants, int depth, const QString& node_id, const QString& configured_root,
+                  services::coding_agents::AgentKind configured_agent,
                   ResearchBackend backend = ResearchBackend::NativeAgent);
 // The helper receives only this fixed local request schema, never commands from evidence.
 QJsonObject council_request(const ValidatedPackage& package, const QString& root, const QString& analysis_dir);

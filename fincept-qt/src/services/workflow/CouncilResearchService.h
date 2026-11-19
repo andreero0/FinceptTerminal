@@ -1,9 +1,11 @@
 #pragma once
 #include "services/workflow/WorkbenchResearchPolicy.h"
-#include <QObject>
+
 #include <QJsonArray>
-#include <QSet>
+#include <QObject>
 #include <QQueue>
+#include <QSet>
+
 #include <functional>
 
 namespace fincept::workflow {
@@ -24,6 +26,7 @@ class CouncilResearchService : public QObject {
     void open_in_orca(const QString& directory);
   signals:
     void handoff_changed(const QString& directory);
+
   private:
     CouncilResearchService();
     bool persist();
@@ -32,7 +35,10 @@ class CouncilResearchService : public QObject {
     void start_next_helper();
     void run_helper(const QString& directory, const QString& command, Callback callback);
     void background_refresh();
-    struct PendingCommand { QString directory, command; Callback callback; };
+    struct PendingCommand {
+        QString directory, command;
+        Callback callback;
+    };
     QQueue<PendingCommand> pending_;
     bool helper_running_ = false;
     int observation_cursor_ = 0;
@@ -40,6 +46,6 @@ class CouncilResearchService : public QObject {
     QSet<QString> busy_;
 };
 void execute_council_research(WorkflowExecutor* owner, const QString& node_id, const QString& root,
-                             const QVector<QJsonValue>& inputs,
-                             std::function<void(bool, QJsonValue, QString, research::ReportBinding)> callback);
+                              const QVector<QJsonValue>& inputs,
+                              std::function<void(bool, QJsonValue, QString, research::ReportBinding)> callback);
 } // namespace fincept::workflow

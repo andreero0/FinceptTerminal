@@ -3,11 +3,11 @@
 #include "core/logging/Logger.h"
 #include "mcp/McpService.h"
 #include "services/workflow/AuditLogger.h"
+#include "services/workflow/CouncilResearchService.h"
 #include "services/workflow/ExpressionEngine.h"
 #include "services/workflow/NodeRegistry.h"
-#include "services/workflow/WorkbenchResearchPolicy.h"
 #include "services/workflow/WorkbenchResearchOperation.h"
-#include "services/workflow/CouncilResearchService.h"
+#include "services/workflow/WorkbenchResearchPolicy.h"
 
 #include <QDateTime>
 #include <QJsonArray>
@@ -739,13 +739,13 @@ void WorkflowExecutor::launch_single_node(const QString& node_id) {
         research_backend = research::configured_backend(nd.parameters);
         const auto resolved_backend = research::configured_backend(node_params);
         const auto resolved_agent = research::configured_agent(node_params);
-        if (!research_agent || !resolved_agent || *research_agent != *resolved_agent ||
-            !research_backend || !resolved_backend || *research_backend != *resolved_backend) {
+        if (!research_agent || !resolved_agent || *research_agent != *resolved_agent || !research_backend ||
+            !resolved_backend || *research_backend != *resolved_backend) {
             fail_without_running(node_id, "Research agent and backend must be supported literal selections.");
             return;
         }
-        if (!research::permits_node(research_grants_, depth_, node_id,
-                                    node_params.value("research_root").toString(), *research_agent, *research_backend)) {
+        if (!research::permits_node(research_grants_, depth_, node_id, node_params.value("research_root").toString(),
+                                    *research_agent, *research_backend)) {
             fail_without_running(node_id, "Workbench Research requires confirmation for this agent and evidence root "
                                           "from the visible Node Editor run. Headless, scheduled and nested research "
                                           "nodes are not authorized.");
@@ -784,15 +784,21 @@ void WorkflowExecutor::launch_single_node(const QString& node_id) {
                 },
                 Qt::QueuedConnection);
         };
-        if (nd.type == QLatin1String(research::kNodeType) && *research_backend == research::ResearchBackend::ExternalCouncil)
-            execute_council_research(this, node_id, node_params.value("research_root").toString(), inputs, std::move(complete));
-        else if (nd.type == QLatin1String(research::kNodeType))
-            execute_workbench_research(this, node_id, node_params.value("research_root").toString(), *research_agent, inputs,
-                                       std::move(complete));
-        else
+        if (nd.type == QLatin1String(research::kNodeType)) {
+            if (!research_agent || !research_backend) {
+                complete(false, {}, "Research agent and backend must remain valid before dispatch.", {});
+            } else if (*research_backend == research::ResearchBackend::ExternalCouncil) {
+                execute_council_research(this, node_id, node_params.value("research_root").toString(), inputs,
+                                         std::move(complete));
+            } else {
+                execute_workbench_research(this, node_id, node_params.value("research_root").toString(),
+                                           *research_agent, inputs, std::move(complete));
+            }
+        } else {
             type_def->execute(node_params, inputs, [complete = std::move(complete)](bool ok, QJsonValue data, QString error) {
                 complete(ok, std::move(data), std::move(error), {});
             });
+        }
     } catch (const std::exception& ex) {
         LOG_ERROR("Executor", QString("Node %1 threw exception: %2").arg(node_id, ex.what()));
         if (!reported->exchange(true))

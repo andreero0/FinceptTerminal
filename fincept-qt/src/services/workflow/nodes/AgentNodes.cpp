@@ -45,16 +45,31 @@ void register_agent_nodes(NodeRegistry& registry) {
         .version = 3,
         .inputs = {{"input_0", "Collection Result", PortDirection::Input, ConnectionType::Main}},
         .outputs = {{"output_main", "Saved Research Report", PortDirection::Output, ConnectionType::Main}},
-        .parameters = {{"research_root", "Research Root", "string", "", {},
-                        "Explicit absolute company-research-runs folder shown at execution confirmation", true},
-                       {"agent", "Research Agent", "select", "codex", {"codex", "claude"},
-                        "Saved native agent default; the Execute dialog can override it for one run", true},
-                       {"research_backend", "Research Backend", "select", "native", {"native", "full_council"},
-                        "Full Council runs externally in Orca and continues independently of Fincept", false}},
-        .execute = [](const QJsonObject&, const QVector<QJsonValue>&,
-                      std::function<void(bool, QJsonValue, QString)> cb) {
-            cb(false, {}, "Workbench Research can only run after confirmation in the visible Node Editor.");
-        },
+        .parameters = {{"research_root",
+                        "Research Root",
+                        "string",
+                        "",
+                        {},
+                        "Explicit absolute company-research-runs folder shown at execution confirmation",
+                        true},
+                       {"agent",
+                        "Research Agent",
+                        "select",
+                        "codex",
+                        {"codex", "claude"},
+                        "Saved native agent default; the Execute dialog can override it for one run",
+                        true},
+                       {"research_backend",
+                        "Research Backend",
+                        "select",
+                        "native",
+                        {"native", "full_council"},
+                        "Full Council runs externally in Orca and continues independently of Fincept",
+                        false}},
+        .execute =
+            [](const QJsonObject&, const QVector<QJsonValue>&, std::function<void(bool, QJsonValue, QString)> cb) {
+                cb(false, {}, "Workbench Research can only run after confirmation in the visible Node Editor.");
+            },
     });
 
     // ── Single unified AI Agent node ───────────────────────────────

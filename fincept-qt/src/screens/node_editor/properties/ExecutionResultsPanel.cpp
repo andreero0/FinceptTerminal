@@ -1,24 +1,24 @@
 #include "screens/node_editor/properties/ExecutionResultsPanel.h"
 
-#include "ui/theme/Theme.h"
-#include "services/workflow/WorkbenchResearchPolicy.h"
 #include "screens/node_editor/properties/CouncilRunsDialog.h"
+#include "services/workflow/WorkbenchResearchPolicy.h"
+#include "ui/theme/Theme.h"
 
 #include <QClipboard>
 #include <QCoreApplication>
-#include <QFrame>
-#include <QDialog>
 #include <QDesktopServices>
+#include <QDialog>
 #include <QFile>
 #include <QFileInfo>
-#include <QMessageBox>
-#include <QTextBrowser>
+#include <QFrame>
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QMessageBox>
 #include <QScrollBar>
 #include <QStyle>
+#include <QTextBrowser>
 #include <QTimer>
 #include <QUrl>
 #include <QVariant>
@@ -124,19 +124,25 @@ QWidget* erp_result_card(const NodeExecutionResult& result, const QString& node_
     // The executor marks a node that never ran (branch not taken / gate not passed) with _skipped.
     const bool skipped = ok && result.output.isObject() && result.output.toObject().value("_skipped").toBool(false);
     const QString state = !ok ? QStringLiteral("error") : skipped ? QStringLiteral("skipped") : QStringLiteral("ok");
-    const bool council_handoff = result.output.isObject() &&
+    const bool council_handoff =
+        result.output.isObject() &&
         result.output.toObject().value("record_kind").toString() == "external_council_handoff" &&
         !result.output.toObject().value("completed").toBool();
-    const QString badge = !ok ? erp_tr("FAILED") : skipped ? erp_tr("SKIPPED") : council_handoff ? erp_tr("HANDOFF") : erp_tr("OK");
+    const QString badge = !ok               ? erp_tr("FAILED")
+                          : skipped         ? erp_tr("SKIPPED")
+                          : council_handoff ? erp_tr("HANDOFF")
+                                            : erp_tr("OK");
     const QString title = node_label.isEmpty() ? result.node_id.left(8) + "…" : node_label;
 
     auto* card = erp_make_card(state, badge, title, result.node_id, skipped ? QString() : erp_duration(result.duration_ms));
     auto* vl = qobject_cast<QVBoxLayout*>(card->layout());
 
-    if (result.output.isObject() && result.output.toObject().value("record_kind").toString() == "external_council_handoff") {
+    if (result.output.isObject() &&
+        result.output.toObject().value("record_kind").toString() == "external_council_handoff") {
         auto* progress = new QPushButton(erp_tr("COUNCIL PROGRESS & REPORTS"), card);
         const QString directory = result.output.toObject().value("analysis_dir").toString();
-        QObject::connect(progress, &QPushButton::clicked, card, [card, directory] { show_council_runs(card, directory); });
+        QObject::connect(progress, &QPushButton::clicked, card,
+                         [card, directory] { show_council_runs(card, directory); });
         vl->addWidget(progress);
     }
     if (!ok) {
@@ -187,13 +193,13 @@ QWidget* erp_result_card(const NodeExecutionResult& result, const QString& node_
                         return;
                     }
                     QFile file(report_path);
-                    if (QFileInfo(report_path).size() > 2 * 1024 * 1024 || !file.open(QIODevice::ReadOnly)) {
+                    if (QFileInfo(report_path).size() > qint64{2} * 1024 * 1024 || !file.open(QIODevice::ReadOnly)) {
                         QMessageBox::warning(card, erp_tr("Research report"),
                                              erp_tr("The saved report could not be opened."));
                         return;
                     }
                     const QByteArray content = file.read(2 * 1024 * 1024 + 1);
-                    if (content.size() > 2 * 1024 * 1024 || file.error() != QFileDevice::NoError) {
+                    if (content.size() > qsizetype{2} * 1024 * 1024 || file.error() != QFileDevice::NoError) {
                         QMessageBox::warning(card, erp_tr("Research report"),
                                              erp_tr("The saved report could not be opened."));
                         return;
@@ -478,7 +484,8 @@ void ExecutionResultsPanel::update_node_progress(const QString& node_id, const Q
 }
 
 void ExecutionResultsPanel::add_node_result(const NodeExecutionResult& result, const QString& node_label) {
-    if (result.output.isObject() && result.output.toObject().value("record_kind").toString() == "external_council_handoff" &&
+    if (result.output.isObject() &&
+        result.output.toObject().value("record_kind").toString() == "external_council_handoff" &&
         !result.output.toObject().value("completed").toBool())
         external_council_pending_ = true;
     ++node_count_;
@@ -541,9 +548,14 @@ void ExecutionResultsPanel::set_finished(const WorkflowExecutionResult& result) 
         insert_card(erp_result_card(nr, tr("Workflow")));
     }
     refresh_status_label();
-    copy_buffer_ += tr("Result: %1 in %2").arg(result.success ? (external_council_pending_ ? tr("collection finished; external Council status is tracked separately") : tr("completed")) : tr("failed: %1").arg(result.error),
-                                                erp_duration(result.total_duration_ms)) +
-                    "\n";
+    copy_buffer_ +=
+        tr("Result: %1 in %2")
+            .arg(result.success ? (external_council_pending_
+                                       ? tr("collection finished; external Council status is tracked separately")
+                                       : tr("completed"))
+                                : tr("failed: %1").arg(result.error),
+                 erp_duration(result.total_duration_ms)) +
+        "\n";
 }
 
 // Re-render the node/error counter for the current counts.

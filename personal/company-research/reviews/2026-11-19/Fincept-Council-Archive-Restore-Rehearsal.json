@@ -1,0 +1,53 @@
+{
+  "completed_at_utc": "2026-11-19T23:09:34.413244+00:00",
+  "method": "Actual ditto extraction, full source metadata comparison, exact pinned hashes, codesign deep strict; sequential restore copies removed after verification",
+  "results": [
+    {
+      "role": "rollback",
+      "archive": "/Users/kentrologia/Dev/backups/FinceptTerminal-rollback-before-council-20261119T230055Z.zip",
+      "archive_sha256": "52b5f84b0a7623437342f135ecf12d4a191cba5a8d2a9a80c5eac93bc73fed87",
+      "executable_sha256": "42c9d300737a6c8b5209177504672b7f588a62d465a98de6ca7c279e744e75b0",
+      "repaired_runtime": {
+        "Contents/Frameworks/QtGui.framework/Versions/A/QtGui": "c94ceeb295ab7257608d32c400c15653b651f41c0512e6a03cec1522eedba976",
+        "Contents/PlugIns/platforms/libqcocoa.dylib": "636aafe671b9c5b0f90f69cb9265523fcecff4d5057dbd555dbf53e1cb89b980"
+      },
+      "script_sha256": {
+        "mcp/edgar/base.py": "027902e1f9f5897116396e170ded7d9ed9c2e3c34899713c95a4ba17c67b0116",
+        "council_handoff.py": null
+      },
+      "entries_verified": 1534,
+      "metadata_sha256": "004e041b88f4aab6a25dd1678dbc514c2b5387ca977bedd2909177ff23e40250",
+      "restored_metadata_sha256": "004e041b88f4aab6a25dd1678dbc514c2b5387ca977bedd2909177ff23e40250",
+      "contents_modes_symlinks_xattrs_match": true,
+      "deep_strict_codesign": "passed",
+      "source_and_archive_unchanged": true,
+      "temporary_folder": "/Users/kentrologia/Dev/worktrees/FinceptTerminal/research-council/fincept-qt/build/archive-roundtrip-20261119T230928Z-rollback-4c54010e",
+      "temporary_folder_removed": true
+    },
+    {
+      "role": "release_candidate",
+      "archive": "/Users/kentrologia/Dev/backups/FinceptTerminal-council-release-candidate-20261119T230055Z.zip",
+      "archive_sha256": "91769bf1035b05c7dcf458e45cf961e4587ec191c19723f6d46eb52e25015cac",
+      "executable_sha256": "d99d357a827c8d4e84a1cc1353cba5d68c89faef6b2314d15b5830c86a7b4455",
+      "repaired_runtime": {
+        "Contents/Frameworks/QtGui.framework/Versions/A/QtGui": "c94ceeb295ab7257608d32c400c15653b651f41c0512e6a03cec1522eedba976",
+        "Contents/PlugIns/platforms/libqcocoa.dylib": "636aafe671b9c5b0f90f69cb9265523fcecff4d5057dbd555dbf53e1cb89b980"
+      },
+      "script_sha256": {
+        "mcp/edgar/base.py": "3141b40fe863426f9eff3fd8ddcde87a925b1712d65d33f4b39e071e270c5956",
+        "council_handoff.py": "ed7e08b432af43db2b1bd1c3caa919a33ba4d530c3c9a0464839f50197903822"
+      },
+      "entries_verified": 1535,
+      "metadata_sha256": "babbf0f70bc3a5e72b677e08c0e2b008569b5f2a8acf4bdfd41247f76d0a2962",
+      "restored_metadata_sha256": "babbf0f70bc3a5e72b677e08c0e2b008569b5f2a8acf4bdfd41247f76d0a2962",
+      "contents_modes_symlinks_xattrs_match": true,
+      "deep_strict_codesign": "passed",
+      "source_and_archive_unchanged": true,
+      "temporary_folder": "/Users/kentrologia/Dev/worktrees/FinceptTerminal/research-council/fincept-qt/build/archive-roundtrip-20261119T230928Z-release_candidate-97699079",
+      "temporary_folder_removed": true
+    }
+  ],
+  "installed_or_running_apps_changed": false,
+  "apps_launched_or_registered": false,
+  "temporary_restore_folders_remaining": false
+}
