@@ -1,0 +1,51 @@
+STAGING THE COUNCIL UPDATE
+
+This helper prepares an app for a controlled test. It never installs, launches,
+registers an app, changes settings, or runs research.
+
+1. Finish the native build and script changes first. Run from the task worktree.
+2. Audit the installed base:
+   python3 -B personal/company-research/tools/stage_council_app.py audit --app /Applications/FinceptTerminal.app
+3. Stage into a fresh ignored build folder:
+   python3 -B personal/company-research/tools/stage_council_app.py stage \
+     --base-app /Applications/FinceptTerminal.app \
+     --built-executable fincept-qt/build/macos-release/FinceptTerminal.app/Contents/MacOS/FinceptTerminal \
+     --source-scripts fincept-qt/scripts \
+     --stage-root fincept-qt/build/council-stage-01
+
+The output is council-stage-01/FinceptTerminal.app plus stage-validation.json.
+Existing staged apps and validation reports are never overwritten. A failure
+may leave an incomplete stage for inspection; do not launch it.
+
+WHAT CHANGES
+
+The entire installed bundle is copied with ditto. Only the main executable,
+Contents/MacOS/scripts/mcp/edgar/base.py, and
+Contents/MacOS/scripts/council_handoff.py may change, plus the outer code-signing
+resource seal. Other bundle files, symlink targets and permissions must match.
+The installed app must remain unchanged throughout staging.
+
+The main executable's Homebrew OpenSSL references are redirected to the existing
+bundled libssl.3.dylib and libcrypto.3.dylib. Build-time rpaths are removed; the
+only main rpath is @executable_path/../Frameworks. Unexpected libraries fail
+validation instead of being copied silently.
+
+The repaired QtGui and Cocoa plugin must retain their pinned SHA-256 hashes.
+The helper signs the two changed Python scripts first, then signs the outer app
+without --deep and verifies with --deep --strict. Force-deep signing is deliberately avoided because it could rewrite
+the preserved nested runtime. macdeployqt is never used.
+
+VALIDATION AND LIMITS
+
+Every Mach-O file is inspected. Non-system dependencies must resolve inside the
+staged app through its loader/main executable paths. macOS system dependencies
+may reside in the dyld shared cache. The report includes each checked image,
+dependency resolution, source hash, link patch, changed bundle file and signing
+result. This is static packaging validation, not proof of live council behavior
+or ABI compatibility; the controlled end-to-end run remains separate.
+
+The source executable/scripts are hashed before and after staging. Finish other
+agents' writes before invoking stage. A later edit/build requires a new stage.
+Only the task owner should arrange the single running app instance and live
+research test. Replacing /Applications/FinceptTerminal.app remains a separate
+user-approved action.

@@ -1,23 +1,41 @@
 COMPANY RESEARCH — AUTOMATIC RESEARCH FROM NODES
 
-CURRENT STATUS — 12 NOVEMBER 2026
+CURRENT STATUS — 19 NOVEMBER 2026
 
-The v9 update is installed. ANT completed through Nodes and was corrected after independent source and arithmetic review. Actual research used Fincept, Exa, one You.com Finance deep task and Bright Data. Profile/peer timeouts, SEC filing retrieval/date filters/empty results, and CPI comparisons were repaired and tested. The six ANT valuation calculations reconcile; their growth and spending assumptions remain conditional. Prior reports and full draft history are preserved.
+The new per-run agent selector and Full Council integration are being tested from a staged app. This update has not replaced /Applications/FinceptTerminal.app. The steps below describe the staged update, not a claim that the installed copy already has these controls.
 
-For this completed ANT case, open outputs/ANT-Reviewed-Report-2026-11-11.md. The existing analysis-folder RESULT.md also contains the clean reviewed version; earlier drafts are preserved separately as RESULT-HISTORY-before-final-review.md. Research remains dated November 11, with separately dated November 12 operational checks.
+The staged screen has been checked: Execute offers Claude Code, Codex and Full Council; the original Company Research workflow starts with its saved Claude choice, and the ANT second-opinion workflow starts with Codex. Cancel, Escape and an untouched Enter cancel before collection. Full Council starts automatically after collection. COUNCIL RUNS shows its persistent progress and OPEN IN ORCA; reopening the staged app recovered the exact running Council without a PIN prompt.
+
+Earlier on November 19, the separate Codex second opinion and standalone full ANT Council completed. The new automatic Full Council run through Nodes is still undergoing its live end-to-end check; importing and opening its completed report have not yet been verified in that run.
+
+The earlier v9 ANT report completed through Nodes and was corrected after independent source and arithmetic review. It used Fincept, Exa, one You.com Finance deep task and Bright Data. Profile/peer timeouts, SEC filing retrieval/date filters/empty results, and CPI comparisons were repaired and tested. Its six valuation calculations reconcile; their growth and spending assumptions remain conditional. Prior reports and draft history are preserved.
+
+For that historical ANT case, open outputs/ANT-Reviewed-Report-2026-11-11.md. Its existing analysis-folder RESULT.md also contains the clean reviewed version; earlier drafts are preserved as RESULT-HISTORY-before-final-review.md. That research remains dated November 11, with separately dated November 12 operational checks. The November 19 second opinion and Council are separate reviews, not a change to the original report's date.
 
 HOW TO RUN THE UPDATED WORKFLOW
 
-1. Open Nodes and the v9 Company Research — Automatic workflow.
+1. Open Nodes and Company Research — Automatic.
 2. Select ENTER TICKER HERE. Change Value to the company's ticker.
-3. On the final Research company and save report node, use Research Agent to choose codex or claude (Claude Code). Claude is the export's default. The selection uses that agent's existing signed-in CLI account.
-4. Save, then Execute. Read the confirmation's selected agent and research tools, then choose Collect and research.
-5. Leave the workflow running. It collects evidence, starts the selected agent automatically and waits for the finished report to save.
-6. When the final research step succeeds, choose VIEW RESEARCH REPORT in the Run Log. Scroll down using the far-right scrollbar if the log is below the window; scroll inside the log to reach its last entry.
+3. Click Execute. Saving first is optional: Save remembers edits for later; Execute uses the values currently on the canvas.
+4. In Choose an agent for this research run, choose Claude Code, Codex or Full Council. Read the selected account/backend and research permissions, then click Collect and research.
+5. Evidence collection runs first, then research starts automatically. There is no second Run button to press in Workbench or Orca.
+6. For Claude or Codex, wait for the final research step to succeed, then choose VIEW RESEARCH REPORT in the Run Log. For Full Council, open COUNCIL RUNS to follow progress and use OPEN IN ORCA when available. After completed artifacts are validated, the intended next step is VIEW COUNCIL REPORT or MEMBER REPORTS & SCORECARD; this final report handoff is still awaiting the live check described above.
 
-After choosing an agent, the ticker is the only input you normally change. The workflow prepares company-specific instructions and passes the exact evidence package to the agent. There is no Workbench folder, pasted prompt or template to set for each run. A personal decision about adding money still needs your investment horizon, position size and risk limits.
+The agent choice in the Execute dialog applies to that run only. It does not rewrite the workflow's saved default. Cancel or Escape leaves the run unstarted; an untouched Enter selects Cancel.
+
+For the ordinary Company Research workflow, the ticker is the only input you normally change. The ANT second-opinion workflow is deliberately bound to the original ANT evidence: do not change that review workflow to another company's ticker. Create a separately bound review for another existing report.
+
+The workflow prepares company-specific instructions and passes the exact evidence package to the selected agent or Council. There is no Workbench folder, pasted prompt or template to set for each run. A personal decision about adding money still needs your investment horizon, position size and risk limits.
 
 “Template” means optional starter instructions for a manual Workbench task. This workflow generates its own instructions for the current company, so that template menu is not part of this flow.
+
+WHAT FULL COUNCIL ADDS
+
+Claude Code or Codex runs one lead agent through Fincept's native integration. Full Council hands the collected public evidence to your existing LLM Council in Orca, with a Claude Code chair. It follows the canonical skill rather than reducing Council to Claude and Codex alone.
+
+A completed full Council requires at least five successful seats across four model labs. The process checks that members can run, gathers and resolves unknowns, obtains independent answers, rotates anonymous peer reviews without self-review, then has the chair check disputed claims against sources. Its scorecard helps identify what needs checking; the conclusion is not a majority vote or an average of price targets. If the full method cannot finish, the result must say partial or failed.
+
+The Council receives the same company-specific research requirements: relevant Fincept data, Exa, YDC and Bright Data; macroeconomics, business economics, filings and news; source checks; valuation; and unresolved risks. Each report must identify what was actually used. Several agents agreeing does not prove the facts or forecasts are correct.
 
 WHICH RESEARCH SERVICES DO WHAT?
 
@@ -25,9 +43,11 @@ Fincept supplies verified issuer identity, full annual or registration filings, 
 
 The brief prefers these services over ordinary web search. If a service is unavailable or lacks coverage, the report must say so and identify the fallback. It should include a tools-used ledger showing what actually ran, for what purpose, and whether it succeeded. Configured does not mean used, and used does not mean every claim was verified.
 
-For You.com paid financial/research synthesis, the agent must announce deep before the call. Exhaustive is reserved for an explicit request. The brief permits one synthesis task per report unless more is authorised; general Research is the fallback if Finance is unavailable, not a second default task. An asynchronous task should be polled using its existing task ID, not launched repeatedly. Existing service credits may be consumed. No new AI API account or key is required for this setup.
+For new You.com paid financial/research synthesis, the agent must announce deep before the call. Exhaustive requires an explicit request and is not enabled by this Council flow. The normal brief permits one synthesis task per report unless more is authorised; general Research is a fallback if Finance is unavailable, not a second default task. Under the Council's deep_once policy, the chair alone may create at most one new Finance OR Research synthesis task for the whole Council and share its saved result with all members. An asynchronous task must be polled using its existing task ID, not launched repeatedly. Existing service credits may be consumed. No new AI API account or key is required for this setup.
 
-The native update exposes a scoped public research profile. Fincept trading/private-account tools remain off, and the broad Destructive AI Tools and external-agent permission settings stay off. Tier and task-count rules are instructions to the agent; they are not a hard billing cap.
+The ANT second-opinion review uses reuse_only: no new You.com Finance or Research synthesis task. It reuses the original completed response. Choosing Full Council preserves that restriction; missing reused data is a reportable gap, not permission to buy another synthesis. Relevant fresh public-source checks can still run.
+
+Claude and Codex use the native scoped public research profile, excluding trading and private-account tools. Full Council runs externally in Orca with the existing Council agents' permissions. Its filtered public evidence export is not an operating-system sandbox and does not give it the native profile's restrictions. This update does not change broad destructive-tools settings or global agent permissions. Tier and task-count rules are agent instructions with recorded-task checks, not a hard billing cap or an independent billing audit.
 
 WHAT A USEFUL REPORT SHOULD GIVE YOU
 
@@ -43,26 +63,34 @@ Four required areas connect the evidence to the investment thesis:
 
 Material findings should change the valuation scenarios and monitoring checklist where justified. Missing data must be disclosed. This is research at a stated cutoff, not continuous news monitoring or a prediction of future news.
 
-Long-term business and valuation judgments stay separate from short-term entry, invalidation and risk sizing. One agent using several search services is still one self-reviewed analysis. It supplies research, not a guaranteed buying signal or an automatic trade.
+Long-term business and valuation judgments stay separate from short-term entry, invalidation and risk sizing. One agent using several search services is still one lead analysis; Full Council adds independent answers and peer review. Neither supplies a guaranteed buying signal or an automatic trade.
 
 OTHER AGENTS
 
 The report instructions are provider-neutral. A different agent can use the dated WORKBENCH-PROMPT.txt with its matching evidence package, or the manual WORKBENCH-LAUNCHER-v3.txt and its read-only verifier to bind the current completed collection. It must have the approved public research tools and respect the same identity, source, tier and output rules. Old launcher files are preserved for old manual sessions; use v3 for the new research policy.
 
-Automatic execution in Fincept currently has native adapters for Codex and Claude Code. Another CLI needs an adapter that handles its authentication, scoped tools, output parsing, completion, cancellation and saved-report acknowledgement. Merely installing an agent or giving it the prompt does not make Nodes able to run it. External agents should return their report to you and must not claim Fincept saved it.
+The native adapters remain Codex and Claude Code. The new Full Council choice uses a separate external handoff to the existing canonical Council and its configured providers; it is not a native adapter for every agent. Adding an unrelated CLI directly still requires authentication, tool scopes, output parsing, completion and cancellation handling, and saved-report acknowledgement. Merely installing an agent or giving it a prompt does not add it to Nodes.
 
 STATUS, STOPPING AND SAVED REPORTS
 
-A successful collection means the data stage finished. The final research step must succeed and save a report. A green execution status alone does not validate its financial claims. Check its ticker, evidence date, tools-used ledger and stated gaps. A failed or stopped run is not a completed report.
+For Claude or Codex, the final research step must succeed and save a report. Stop in Nodes requests cancellation of the child native run started by that workflow, not unrelated Workbench sessions.
 
-Stop in Nodes requests cancellation of the child research run started by that workflow. It should not cancel unrelated Workbench sessions. Live cancellation verification remains pending for this update.
+For Full Council, COLLECTION FINISHED — CHECK COUNCIL STATUS means collection has finished and the external handoff needs checking. Launch pending or Handoff accepted does not mean research is complete. COUNCIL RUNS distinguishes pending, running, unknown, validating, completed, partial and failed outcomes. Fincept checks known handoffs in the background while open and can reconcile them after reopening. If a launch/status is unknown, use REFRESH STATUS on that existing run; do not press Execute again to retry it.
 
-Each research execution gets its own analysis folder inside the dated evidence package, preserving previous reports. The result points to the saved report. Old reports retain their original instructions and evidence; this update does not rewrite them.
+Stopping Nodes, closing COUNCIL RUNS or quitting Fincept does not stop external Council agents. There is no native all-member Council Stop control. OPEN IN ORCA navigates to a verified available worker; cancelling the external work requires dealing with that Council in Orca. Quitting Fincept can also make its live public data tools unavailable to the Council; missing data must be disclosed.
+
+A Council report is eligible for VIEW COUNCIL REPORT only after the exact request and complete required method artifacts have been validated and imported. The implementation also checks those artifacts again before opening. The live automatic run's final import/open step is still pending verification. A partial, failed or uncertain handoff is not a completed report.
+
+Every execution has its own analysis folder inside the dated evidence package. Native reports save as RESULT.md; the Council's intended completed handoff imports RESULT.md plus member reports and the scorecard under council-artifacts. Existing reports retain their dates, evidence and instructions.
+
+Successful execution or validated artifacts do not validate every financial claim. Check the ticker, evidence date, actual tools-used ledger, missing data and valuation assumptions.
 
 COVERAGE LIMITS
 
 Automatic collection requires an exact SEC issuer/document binding. It supports periodic filings and registration documents, including amendments and relevant foreign SEC forms; non-SEC-only listings need another identity adapter. A company that is not trading cannot have a genuine market-price history or technical trading setup. Full documents are bounded and any unreturned pages must be disclosed. Missing structured financials can be replaced by verified prospectus tables, not invented figures.
 
-The calculator checks arithmetic, timing, units and share basis. It does not prove forecasts are realistic. The report must distinguish gross margin from company-wide spending, operating cash flow from sustainable free cash flow, legal from economic/diluted shares, and current from future cash. Missing essential inputs mean withholding a fair-value claim. Successful execution does not mean every provider succeeded or the stock is a buy.
+Native Claude/Codex runs have Fincept's scoped valuation calculator to check arithmetic, timing, units and share basis. The external Council's available Fincept tools currently do not include that calculator. Its report must say so, show reproducible independent calculations with sourced inputs, formulas and results, and identify how they were calculated. It must not claim to have called the native calculator. The chair has logged the missing tool; the final fallback calculation is still awaiting verification.
 
-Assumptions: the intended company is identified correctly and the selected CLI and research services are authenticated and available. A missing adapter, service failure, new disclosure, valuation input or portfolio constraint can change what the workflow can establish.
+Neither calculation method proves that forecasts are realistic. The report must distinguish gross margin from company-wide spending, operating cash flow from sustainable free cash flow, legal from economic/diluted shares, and current from future cash. Missing essential inputs mean withholding a fair-value claim. Successful execution does not mean every provider succeeded or the stock is a buy.
+
+Assumptions: the intended company is identified correctly, the selected CLI and research services are authenticated and available, and Full Council has the existing canonical skill and provider setup available. A missing adapter, service failure, new disclosure, valuation input or portfolio constraint can change what the workflow can establish.

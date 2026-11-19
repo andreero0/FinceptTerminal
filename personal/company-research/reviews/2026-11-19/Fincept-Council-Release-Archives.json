@@ -1,0 +1,41 @@
+{
+  "archive_manifest": "/Users/kentrologia/Dev/backups/FinceptTerminal-council-archive-manifest-20261119T230055Z.json",
+  "created_at_utc": "2026-11-19T23:03:04.060644+00:00",
+  "rollback": {
+    "archive": "/Users/kentrologia/Dev/backups/FinceptTerminal-rollback-before-council-20261119T230055Z.zip",
+    "sha256": "52b5f84b0a7623437342f135ecf12d4a191cba5a8d2a9a80c5eac93bc73fed87",
+    "bytes": 105081502,
+    "source_app": "/Applications/FinceptTerminal.app",
+    "executable_sha256": "42c9d300737a6c8b5209177504672b7f588a62d465a98de6ca7c279e744e75b0",
+    "source_unchanged": true,
+    "signature": "source passed deep strict verification; every archived file and signing attribute matched",
+    "repaired_runtime": {
+      "Contents/Frameworks/QtGui.framework/Versions/A/QtGui": "c94ceeb295ab7257608d32c400c15653b651f41c0512e6a03cec1522eedba976",
+      "Contents/PlugIns/platforms/libqcocoa.dylib": "636aafe671b9c5b0f90f69cb9265523fcecff4d5057dbd555dbf53e1cb89b980"
+    },
+    "entries_verified": 1534,
+    "attribute_records_verified": 1534,
+    "content_modes_symlinks_and_extended_attributes_match": true
+  },
+  "release_candidate": {
+    "archive": "/Users/kentrologia/Dev/backups/FinceptTerminal-council-release-candidate-20261119T230055Z.zip",
+    "sha256": "91769bf1035b05c7dcf458e45cf961e4587ec191c19723f6d46eb52e25015cac",
+    "bytes": 105150909,
+    "source_app": "/Users/kentrologia/Dev/worktrees/FinceptTerminal/research-council/fincept-qt/build/council-stage-03/FinceptTerminal.app",
+    "executable_sha256": "d99d357a827c8d4e84a1cc1353cba5d68c89faef6b2314d15b5830c86a7b4455",
+    "source_unchanged": true,
+    "signature": "source passed deep strict verification; every archived file and signing attribute matched",
+    "repaired_runtime": {
+      "Contents/Frameworks/QtGui.framework/Versions/A/QtGui": "c94ceeb295ab7257608d32c400c15653b651f41c0512e6a03cec1522eedba976",
+      "Contents/PlugIns/platforms/libqcocoa.dylib": "636aafe671b9c5b0f90f69cb9265523fcecff4d5057dbd555dbf53e1cb89b980"
+    },
+    "entries_verified": 1535,
+    "attribute_records_verified": 1535,
+    "content_modes_symlinks_and_extended_attributes_match": true
+  },
+  "stage_validation_source": "/Users/kentrologia/Dev/worktrees/FinceptTerminal/research-council/fincept-qt/build/council-stage-03/stage-validation.json",
+  "stage_validation_sha256": "e753310d4cd37cba01eb0906706551f4e74820436f44cc6bd0f134f3d82e8552",
+  "method": "ditto ZIP with AppleDouble plus native copyfile metadata-only outer-folder attributes; verified directly without extraction or extra app copies",
+  "app_install_launch_quit_or_process_mutations": false,
+  "restore_method": "After separate approval and after Fincept is stopped, verify the rollback ZIP SHA-256; use ditto -x -k ARCHIVE FRESH_STAGING_FOLDER, verify the extracted FinceptTerminal.app with codesign --verify --deep --strict and the recorded executable hash, then use the approved whole-bundle replacement procedure. Do not overlay ZIP contents onto an existing app, which could retain newer files."
+}

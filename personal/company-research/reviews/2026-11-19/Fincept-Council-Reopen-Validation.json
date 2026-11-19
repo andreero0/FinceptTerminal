@@ -1,0 +1,40 @@
+{
+  "recorded_at_utc": "2026-11-19T23:00:40.791587+00:00",
+  "workflow_comparison_to_closed_pretest_backup": {
+    "70a64269-a747-4d32-96fd-da53d0f19b9f": {
+      "workflow_nodes": {
+        "row_count": 17,
+        "unchanged": true
+      },
+      "workflow_edges": {
+        "row_count": 22,
+        "unchanged": true
+      }
+    },
+    "142a8746-d3c9-4df1-8ba9-45e5459f3695": {
+      "workflow_nodes": {
+        "row_count": 17,
+        "unchanged": true
+      },
+      "workflow_edges": {
+        "row_count": 22,
+        "unchanged": true
+      }
+    }
+  },
+  "startup_pin": [
+    [
+      "false"
+    ]
+  ],
+  "destructive_tools_enabled": false,
+  "restart_continuity": {
+    "same_request": "932f75fa-d565-4bac-b59c-ff517c1d71c8",
+    "same_dispatch": "ctx_959b22390955",
+    "ui_status": "Research running in Orca",
+    "pin_prompt_observed": false,
+    "one_process_pid": 30022
+  },
+  "original_workflow_default_ui": "Claude Code",
+  "ant_review_default_ui": "Codex"
+}
