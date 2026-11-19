@@ -1,0 +1,28 @@
+{
+  "scope": "Post-council comparison; not supplied to council answers or anonymous reviews.",
+  "checked_report_sha256": "f2747561c933fd8414e91c3ede1ea8cf2d31a04940d132c42a6a14175a246119",
+  "material_contradictions_in_checked_sections": [],
+  "agreement": "Correct historical facts; original calculator outputs reproduce but no intrinsic-value target is substantiated.",
+  "additional_clarifications": [
+    {
+      "topic": "Donation reserve",
+      "fact": "553441297 vested matching shares are already included within the 933698210 donation reserve.",
+      "source": "council-fincept-ant-1119/REPORT.md and evidence/prospectus-424B4.txt lines 7191 onward"
+    },
+    {
+      "topic": "Additional plan shares",
+      "fact": "The 3.401bn amount concerns prior-plan availability and returning awards, not annual automatic increases.",
+      "source": "council-fincept-ant-1119/REPORT.md and evidence/prospectus-424B4.txt lines 7176 onward"
+    },
+    {
+      "topic": "Codex reverse diagnostic",
+      "qualification": "Years 1\u201310 cash flows are fixed. Changing next-year terminal FCFF from 166.98bn to 233.423bn implies a 45.38% step from year-10 FCFF 160.56bn, followed by 4% perpetual growth. This is an arithmetic diagnostic, not a supported operating forecast.",
+      "source": "ANT-Codex-Second-Opinion.md section 7 and Reverse_at_close calculator record"
+    }
+  ],
+  "cutoffs": {
+    "original_claude": "2026-11-19T17:35:00Z approximately",
+    "codex": "2026-11-19T21:29:55Z"
+  },
+  "open_unknown": "A complete cash, commitments, funding and dilution model supporting forecast cash flows."
+}

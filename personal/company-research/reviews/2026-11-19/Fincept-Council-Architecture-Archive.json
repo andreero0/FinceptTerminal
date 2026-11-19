@@ -1,0 +1,9 @@
+{
+  "canonical_folder": "/Users/kentrologia/Dev/research/decisions-1026/council-fincept-integration-1119",
+  "archive": "Fincept-Council-Architecture.tar.gz",
+  "archive_sha256": "f9fd3850da69fc6acd6b5c6b50dc67314cbb7f280ca2a0f7efce9baf67ca7076",
+  "manifest_sha256": "71f596954cb9f1a376d437fb21653fe2c3be2beb59b104b34a039ee7d73ca189",
+  "files_verified": 105,
+  "source_commit": "94d2764f583186f95979a4843f867c9366301e97",
+  "scope": "Only the public integration council subtree; no unrelated decisions history"
+}

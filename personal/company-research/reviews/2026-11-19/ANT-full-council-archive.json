@@ -1,0 +1,8 @@
+{
+  "source": "/Users/kentrologia/Dev/research/decisions-1026/council-fincept-ant-1119",
+  "files_verified": 103,
+  "archive": "ANT-full-council.tar.gz",
+  "archive_sha256": "0689cb1395ac0d089166b6424b0cc26a181ee55638eb7e867652a65fc1bc2df4",
+  "manifest_sha256": "f6d6267125b2fe34f0fb30251682b3c53739261412e3ba29c242dd1badf51701",
+  "scope": "Only this public ANT council subtree; no decisions repository history."
+}

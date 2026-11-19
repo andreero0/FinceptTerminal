@@ -1,10 +1,12 @@
 # Tasks
-- [x] Verify actual Claude selection and report binding.
-- [x] Locate and read canonical LLM Council skill and status.
-- [x] Stage hash-verified ANT report/evidence/existing YDC response for Codex.
-- [x] Build/test/import/run Codex second-opinion workflow (actual analysis running; completion remains to verify).
-- [x] Confirm full council population and start the canonical process.
-- [ ] Complete full council unknowns, answers, anonymous reviews and chair verification.
-- [ ] Implement/test selected reusable interface.
-- [ ] Review Codex output and deliver comparison.
-- [ ] Save source and evidence, then clean temporary worktree.
+- [x] Verify actual saved Claude selection and report binding.
+- [x] Locate and adopt the canonical full LLM Council skill.
+- [x] Run and independently verify Codex second opinion, preserving original report and paid synthesis.
+- [x] Complete full financial council and post-Codex comparison.
+- [x] Complete full architecture council and owned Orca contract probes.
+- [x] Build/test native Claude/Codex per-run selector and repair SEC filing metadata.
+- [ ] Implement/test owned external Full Council handoff, recovery and artifact validation.
+- [ ] Stage signed app preserving crash repair, PIN-off and destructive-tools-off.
+- [ ] Run actual normal-Execute full-council E2E, reopening and report access before installation approval.
+- [ ] Obtain final app-replacement approval, install and verify the tested update.
+- [ ] Push source/public evidence only to private remote, create PR, clean temporary worktree.

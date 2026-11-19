@@ -1,0 +1,117 @@
+{
+  "report": "/Users/kentrologia/Documents/Codex/2026-11-09/i-need-your-help-with-this/outputs/company-research-runs/ANT-20261119T212206Z-1744b15d/analysis-96fad991-354c-418c-9255-f10b282ff68a/RESULT.md",
+  "report_sha256": "f2747561c933fd8414e91c3ede1ea8cf2d31a04940d132c42a6a14175a246119",
+  "record_count": 5,
+  "matches": [
+    {
+      "scenario": "Claude Base \u2014 arithmetic reproduction, not endorsed fair value",
+      "matching_actual_call_sequences": [
+        66
+      ],
+      "record_keys": [
+        "scenario",
+        "inputs",
+        "reported_output"
+      ]
+    },
+    {
+      "scenario": "Claude Bull \u2014 arithmetic reproduction, not endorsed fair value",
+      "matching_actual_call_sequences": [
+        68
+      ],
+      "record_keys": [
+        "scenario",
+        "inputs",
+        "reported_output"
+      ]
+    },
+    {
+      "scenario": "Claude Bear \u2014 arithmetic reproduction, not endorsed fair value",
+      "matching_actual_call_sequences": [
+        70
+      ],
+      "record_keys": [
+        "scenario",
+        "inputs",
+        "reported_output"
+      ]
+    },
+    {
+      "scenario": "Audit_12pct_WACC",
+      "matching_actual_call_sequences": [
+        100
+      ],
+      "record_keys": [
+        "scenario",
+        "inputs",
+        "reported_output"
+      ]
+    },
+    {
+      "scenario": "Reverse_at_close",
+      "matching_actual_call_sequences": [
+        102
+      ],
+      "record_keys": [
+        "scenario",
+        "inputs",
+        "reported_output"
+      ]
+    }
+  ],
+  "tool_counts": {
+    "research_fincept.tool_list": 2,
+    "research_fincept.tool_describe": 7,
+    "research_brightdata.scrape_as_markdown": 2,
+    "research_fincept.tool_invoke": 8,
+    "research_fincept.valuation_cashflows": 6,
+    "research_exa.web_search_exa": 1,
+    "research_fincept.job_status": 2,
+    "research_fincept.job_result": 2,
+    "research_exa.web_fetch_exa": 2
+  },
+  "wrapped_calls": [
+    {
+      "seq": 20,
+      "tool": "edgar_filings_overview",
+      "server_id": null
+    },
+    {
+      "seq": 31,
+      "tool": "get_quote",
+      "server_id": null
+    },
+    {
+      "seq": 33,
+      "tool": "get_history",
+      "server_id": null
+    },
+    {
+      "seq": 34,
+      "tool": "get_history",
+      "server_id": null
+    },
+    {
+      "seq": 35,
+      "tool": "get_history",
+      "server_id": null
+    },
+    {
+      "seq": 36,
+      "tool": "get_equity_peers",
+      "server_id": null
+    },
+    {
+      "seq": 50,
+      "tool": "data_sec",
+      "server_id": null
+    },
+    {
+      "seq": 89,
+      "tool": "edgar_get_filing_documents",
+      "server_id": null
+    }
+  ],
+  "native_parent_ydc_synthesis_calls": [],
+  "tool_audit_scope": "Native parent-run event ledger. The Codex session delegated to three internal agents; their individual tool calls are not fully represented in this native ledger. The report declares reuse-only YDC synthesis; this is not an independent billing audit."
+}
