@@ -1,9 +1,11 @@
 #pragma once
 
 #include "services/coding_agents/CodingAgentTypes.h"
+#include "screens/node_editor/NodeEditorTypes.h"
 #include <QHash>
 #include <QJsonObject>
 #include <QString>
+#include <QSet>
 #include <QUuid>
 #include <QUrl>
 
@@ -20,6 +22,10 @@ struct ExecutionGrant {
     services::coding_agents::AgentKind agent = services::coding_agents::AgentKind::Codex;
 };
 using ResearchGrants = QHash<QString, ExecutionGrant>;
+// Build a run-only copy from the exact confirmation grants. Validate every
+// selection first; never mutate the editor's saved/default node parameters.
+std::optional<WorkflowDef> confirmed_workflow(const WorkflowDef& workflow, const QSet<QString>& run_node_ids,
+                                              const ResearchGrants& grants, QString* error);
 // Native-only provenance, never reconstructed from workflow/source JSON.
 struct ReportBinding {
     QString research_root, analysis_dir, report_path;

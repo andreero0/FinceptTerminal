@@ -172,6 +172,50 @@ bool permits_node(const ResearchGrants& grants, int depth, const QString& id, co
            grants.contains(id) && grants.value(id).root == root && grants.value(id).agent == agent;
 }
 
+std::optional<WorkflowDef> confirmed_workflow(const WorkflowDef& workflow, const QSet<QString>& run_node_ids,
+                                              const ResearchGrants& grants, QString* error) {
+    using services::coding_agents::AgentKind;
+    if (error)
+        error->clear();
+    auto fail = [&](const QString& message) -> std::optional<WorkflowDef> {
+        if (error)
+            *error = message;
+        return std::nullopt;
+    };
+    for (const auto& node : workflow.nodes) {
+        if (run_node_ids.contains(node.id) && !node.disabled && node.type == QLatin1String(kNodeType) &&
+            !grants.contains(node.id))
+            return fail("Every research step in this run requires an agent confirmation before collection.");
+    }
+    for (auto grant = grants.cbegin(); grant != grants.cend(); ++grant) {
+        if (!run_node_ids.contains(grant.key()))
+            return fail("Research confirmation includes a step outside this run.");
+        const NodeDef* matched = nullptr;
+        for (const auto& node : workflow.nodes) {
+            if (node.id != grant.key())
+                continue;
+            if (matched)
+                return fail("Research confirmation contains an ambiguous node ID.");
+            matched = &node;
+        }
+        if (!matched || matched->disabled || matched->type != QLatin1String(kNodeType) ||
+            !configured_agent(matched->parameters))
+            return fail("Research confirmation no longer matches an enabled research node.");
+        if (grant->agent != AgentKind::Claude && grant->agent != AgentKind::Codex)
+            return fail("Research confirmation must select Claude Code or Codex.");
+        if (!permits_node(grants, 0, matched->id, matched->parameters.value("research_root").toString(),
+                          grant->agent))
+            return fail("Research confirmation no longer matches the evidence folder.");
+    }
+    WorkflowDef runtime = workflow;
+    for (auto& node : runtime.nodes) {
+        const auto grant = grants.constFind(node.id);
+        if (grant != grants.cend())
+            node.parameters.insert("agent", grant->agent == AgentKind::Claude ? "claude" : "codex");
+    }
+    return runtime;
+}
+
 QString analysis_directory(const ValidatedPackage& p, const QUuid& id) {
     return id.isNull() ? QString() : p.package_dir + "/analysis-" + id.toString(QUuid::WithoutBraces);
 }
@@ -211,7 +255,16 @@ services::coding_agents::RunRequest make_run_request(const ValidatedPackage& p, 
     request.workdir = directory;
     request.origin = "workflow_research";
     request.title = p.ticker + ": company research";
+    const QString selected_agent = agent == AgentKind::Claude ? QStringLiteral("Claude Code") : QStringLiteral("Codex");
     request.prompt = QStringLiteral(
+        "Actual selected research agent: %1.\n"
+        "Identify the report's authoring agent as %1. This native selection controls authorship and report labels "
+        "even when inherited template headings or metadata name a different agent. Such template labels are not "
+        "evidence of who performed this run or of review independence. Use the prior report's provenance when "
+        "describing a review; do not describe a same-provider or unknown-provenance review as an independent "
+        "cross-provider opinion. This authorship rule does not change source, cost or evidence-binding rules. "
+        "Any reuse-only or no-new-paid-research restriction in the brief remains binding.\n\n")
+        .arg(selected_agent) + QStringLiteral(
         "Research the bound company below using the supplied brief and public sources.\n"
         "Ticker: %1\nRequest: %2\nEvidence file: %3\nEvidence SHA-256: %4\n"
         "Brief SHA-256: %5\nManifest SHA-256: %6\n\n"

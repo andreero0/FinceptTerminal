@@ -2,6 +2,7 @@
 
 #include "screens/common/IStatefulScreen.h"
 #include "screens/node_editor/NodeEditorTypes.h"
+#include "services/workflow/WorkbenchResearchPolicy.h"
 
 #include <QHash>
 #include <QPointF>
@@ -46,7 +47,8 @@ class NodeEditorScreen : public QWidget, public fincept::screens::IStatefulScree
     /// a broker requires typing LIVE (skipped when `already_confirmed`, i.e. the user
     /// just typed it in the Save & Run dialog). Destructive MCP tools get a plain
     /// confirmation in either mode. Returns true to proceed.
-    bool confirm_run(const WorkflowDef& wf, const QString& action, bool already_confirmed);
+    bool confirm_run(const WorkflowDef& wf, const QString& action, bool already_confirmed,
+                     research::ResearchGrants* research_grants);
 
     /// Pre-run validation: highlights every offending node (red border + tooltip),
     /// selects the first and explains. Returns true when the workflow may run.

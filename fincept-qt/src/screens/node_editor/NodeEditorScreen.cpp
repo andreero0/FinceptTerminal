@@ -21,14 +21,20 @@
 #include "ui/theme/ThemeManager.h"
 
 #include <QApplication>
+#include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QFrame>
 #include <QInputDialog>
 #include <QJsonDocument>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QRegularExpression>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QSet>
 #include <QSettings>
@@ -859,9 +865,19 @@ void NodeEditorScreen::start_run(const QString& from_node_id, bool already_confi
 
     if (!validate_before_run(will_run))
         return;
+    research::ResearchGrants research_grants;
     if (!confirm_run(will_run, from_node_id.isEmpty() ? tr("Execute Workflow") : tr("Execute From Here"),
-                     already_confirmed))
+                     already_confirmed, &research_grants))
         return;
+    QSet<QString> run_node_ids;
+    for (const auto& node : will_run.nodes)
+        run_node_ids.insert(node.id);
+    QString confirmation_error;
+    const auto runtime = research::confirmed_workflow(wf, run_node_ids, research_grants, &confirmation_error);
+    if (!runtime) {
+        QMessageBox::warning(this, tr("Research confirmation changed"), confirmation_error);
+        return;
+    }
 
     // Run-log banner: say which mode this run is in and what that means.
     if (live_mode_) {
@@ -884,15 +900,9 @@ void NodeEditorScreen::start_run(const QString& from_node_id, bool already_confi
     for (auto* item : scene_->node_items())
         item->set_execution_state("idle");
 
-    research::ResearchGrants research_grants;
-    for (const auto& nd : will_run.nodes) {
-        if (!nd.disabled && nd.type == QLatin1String("agent.workbench_research")) {
-            const auto agent = research::configured_agent(nd.parameters);
-            if (agent)
-                research_grants.insert(nd.id, {nd.parameters.value(QStringLiteral("research_root")).toString(), *agent});
-        }
-    }
-    WorkflowService::instance().execute_confirmed_workflow(wf, from_node_id, research_grants);
+    // Both the grant and runtime node use the account approved above, before
+    // collection starts. The scene and its saved default remain untouched.
+    WorkflowService::instance().execute_confirmed_workflow(*runtime, from_node_id, research_grants);
 }
 
 bool NodeEditorScreen::validate_before_run(const WorkflowDef& wf) {
@@ -939,7 +949,9 @@ bool NodeEditorScreen::validate_before_run(const WorkflowDef& wf) {
     return false;
 }
 
-bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action, bool already_confirmed) {
+bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action, bool already_confirmed,
+                                   research::ResearchGrants* research_grants) {
+    research_grants->clear();
     const auto rows = WorkflowService::live_action_rows(wf, live_mode_);
     QStringList money_rows;
     QStringList other_rows;
@@ -967,24 +979,79 @@ bool NodeEditorScreen::confirm_run(const WorkflowDef& wf, const QString& action,
         return false;
     }
     if (!research_rows.isEmpty()) {
-        QMessageBox box(this);
-        box.setIcon(QMessageBox::Information);
-        box.setTextFormat(Qt::PlainText);
-        box.setWindowTitle(tr("Run company research"));
-        box.setText(tr("Start research automatically after evidence collection?"));
-        box.setInformativeText(
-            tr("Each research step uses its selected signed-in agent and usage allowance. "
-               "It runs in Analysis mode with scoped public Fincept research tools and saves a separate report. "
-               "Approved public research calls use your existing Exa, You.com and Bright Data accounts. "
-               "This approval applies only to the research nodes listed below for this execution. "
-               "Your global tool settings stay unchanged.\n\n%1")
-                .arg(cap(research_rows)));
-        auto* proceed = box.addButton(tr("Collect and research"), QMessageBox::AcceptRole);
-        box.addButton(QMessageBox::Cancel);
-        box.setDefaultButton(QMessageBox::Cancel);
-        box.exec();
-        if (box.clickedButton() != proceed)
+        QDialog dialog(this);
+        dialog.setObjectName("researchRunConfirmation");
+        dialog.setWindowTitle(tr("Run company research"));
+        dialog.setMinimumWidth(620);
+        auto* layout = new QVBoxLayout(&dialog);
+        auto* heading = new QLabel(tr("Choose an agent for this research run"), &dialog);
+        layout->addWidget(heading);
+        auto* explanation = new QLabel(
+            tr("Research starts automatically after evidence collection. Each step uses the selected agent's "
+               "signed-in account and usage allowance, in Analysis mode with scoped public Fincept tools. "
+               "Reports are saved separately.\n\n"
+               "Public research calls use your existing Exa, You.com and Bright Data accounts. "
+               "If the research brief permits paid You.com research or finance, the tier is deep. "
+               "Reuse-only restrictions in the brief still apply. Approval covers only the steps and evidence "
+               "folders listed below, for this execution. Global tool settings stay unchanged.\n\n"
+               "These choices apply to this run only. The workflow's saved agent defaults stay unchanged."), &dialog);
+        explanation->setTextFormat(Qt::PlainText);
+        explanation->setWordWrap(true);
+        layout->addWidget(explanation);
+        auto* scroll = new QScrollArea(&dialog);
+        scroll->setWidgetResizable(true);
+        scroll->setMaximumHeight(360);
+        auto* choices = new QWidget(scroll);
+        auto* choices_layout = new QVBoxLayout(choices);
+        QHash<QString, QComboBox*> agent_choices;
+        for (const auto& node : wf.nodes) {
+            if (node.disabled || node.type != QLatin1String(research::kNodeType))
+                continue;
+            const auto saved_agent = research::configured_agent(node.parameters);
+            if (!saved_agent)
+                return false; // Validation normally catches this before the dialog.
+            const QString name = node.name.isEmpty() ? node.type : node.name;
+            auto* label = new QLabel(name, choices);
+            label->setTextFormat(Qt::PlainText);
+            choices_layout->addWidget(label);
+            auto* selector = new QComboBox(choices);
+            selector->setObjectName("researchAgent_" + node.id);
+            selector->setAccessibleName(tr("Research agent for %1").arg(name));
+            selector->addItem(tr("Claude Code — signed-in account · Opus 5.5"), "claude");
+            selector->addItem(tr("Codex — signed-in account · configured CLI model"), "codex");
+            selector->setCurrentIndex(selector->findData(
+                *saved_agent == services::coding_agents::AgentKind::Claude ? "claude" : "codex"));
+            label->setBuddy(selector);
+            choices_layout->addWidget(selector);
+            auto* folder = new QLabel(tr("Evidence folder: %1").arg(node.parameters.value("research_root").toString()), choices);
+            folder->setTextFormat(Qt::PlainText);
+            folder->setWordWrap(true);
+            folder->setTextInteractionFlags(Qt::TextSelectableByMouse);
+            choices_layout->addWidget(folder);
+            agent_choices.insert(node.id, selector);
+        }
+        choices_layout->addStretch();
+        scroll->setWidget(choices);
+        layout->addWidget(scroll);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
+        auto* proceed = buttons->addButton(tr("Collect and research"), QDialogButtonBox::AcceptRole);
+        proceed->setObjectName("collectAndResearch");
+        proceed->setAutoDefault(false);
+        buttons->button(QDialogButtonBox::Cancel)->setDefault(true);
+        connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        layout->addWidget(buttons);
+        if (dialog.exec() != QDialog::Accepted)
             return false;
+        for (const auto& node : wf.nodes) {
+            const auto choice = agent_choices.constFind(node.id);
+            if (choice == agent_choices.cend())
+                continue;
+            const auto agent = research::configured_agent({{"agent", (*choice)->currentData().toString()}});
+            if (!agent)
+                return false;
+            research_grants->insert(node.id, {node.parameters.value("research_root").toString(), *agent});
+        }
         if (money_rows.isEmpty() && other_rows.isEmpty())
             return true;
     }

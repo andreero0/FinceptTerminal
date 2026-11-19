@@ -112,6 +112,11 @@ class TstWorkbenchResearch : public QObject {
     void rejects_unknown_or_dynamic_agents_data();
     void rejects_unknown_or_dynamic_agents();
     void binds_confirmation_to_the_selected_agent();
+    void run_choice_changes_only_the_execution_copy_data();
+    void run_choice_changes_only_the_execution_copy();
+    void rejects_incomplete_or_mismatched_run_choices_data();
+    void rejects_incomplete_or_mismatched_run_choices();
+    void partial_execution_grants_only_scheduled_research();
     void constructs_read_only_requests_from_trusted_selection_data();
     void constructs_read_only_requests_from_trusted_selection();
     void analysis_directories_preserve_previous_runs();
@@ -322,6 +327,104 @@ void TstWorkbenchResearch::binds_confirmation_to_the_selected_agent() {
     QVERIFY(research::permits_node(claude_grant, 0, node, f.root, ca::AgentKind::Claude));
     QVERIFY(!research::permits_node(claude_grant, 0, node, f.root, ca::AgentKind::Codex));
 }
+void TstWorkbenchResearch::run_choice_changes_only_the_execution_copy_data() {
+    QTest::addColumn<QString>("saved_agent");
+    QTest::addColumn<QString>("selected_agent");
+    QTest::newRow("claude-to-codex") << QStringLiteral("claude") << QStringLiteral("codex");
+    QTest::newRow("codex-to-claude") << QStringLiteral("codex") << QStringLiteral("claude");
+    QTest::newRow("legacy-codex-to-claude") << QString() << QStringLiteral("claude");
+    QTest::newRow("keep-saved-default") << QStringLiteral("claude") << QStringLiteral("claude");
+}
+void TstWorkbenchResearch::run_choice_changes_only_the_execution_copy() {
+    QFETCH(QString, saved_agent);
+    QFETCH(QString, selected_agent);
+    PackageFixture f;
+    QVERIFY(f.valid);
+    fincept::workflow::NodeDef node;
+    node.id = "research";
+    node.type = research::kNodeType;
+    node.parameters = {{"research_root", f.root}, {"model", "must-not-inherit-this-model"}};
+    if (!saved_agent.isEmpty())
+        node.parameters.insert("agent", saved_agent);
+    fincept::workflow::WorkflowDef saved;
+    saved.nodes.append(node);
+    const auto original_parameters = node.parameters;
+    const auto selected = *research::configured_agent({{"agent", selected_agent}});
+    const research::ResearchGrants grants{{node.id, {f.root, selected}}};
+    QString error;
+    const auto runtime = research::confirmed_workflow(saved, {node.id}, grants, &error);
+    QVERIFY2(runtime.has_value(), qPrintable(error));
+    QCOMPARE(saved.nodes.first().parameters, original_parameters);
+    QCOMPARE(runtime->nodes.first().parameters.value("agent").toString(), selected_agent);
+    QCOMPARE(runtime->nodes.first().parameters.value("research_root").toString(), f.root);
+    QVERIFY(research::permits_node(grants, 0, node.id, f.root,
+                                   *research::configured_agent(runtime->nodes.first().parameters)));
+    const auto other = selected == ca::AgentKind::Claude ? ca::AgentKind::Codex : ca::AgentKind::Claude;
+    QVERIFY(!research::permits_node(grants, 0, node.id, f.root, other));
+    const auto package = research::validate_package(f.root, f.collection);
+    QVERIFY(package.ok());
+    const auto request = research::make_run_request(package.package, "analysis", selected);
+    QCOMPARE(request.agent, selected);
+    QCOMPARE(request.model, selected == ca::AgentKind::Claude ? QStringLiteral("claude-opus-5-5") : QString());
+    QCOMPARE(request.research_tool_profile, QStringLiteral("public-research-v2"));
+}
+void TstWorkbenchResearch::rejects_incomplete_or_mismatched_run_choices_data() {
+    QTest::addColumn<QString>("mutation");
+    for (const auto* value : {"missing-grant", "unknown-node", "outside-run", "wrong-root", "dynamic-root",
+                             "relative-root", "disabled-node", "wrong-type", "invalid-agent", "dynamic-default",
+                             "duplicate-id"})
+        QTest::newRow(value) << QString::fromLatin1(value);
+}
+void TstWorkbenchResearch::rejects_incomplete_or_mismatched_run_choices() {
+    QFETCH(QString, mutation);
+    fincept::workflow::NodeDef node;
+    node.id = "research";
+    node.type = research::kNodeType;
+    node.parameters = {{"research_root", "/public/company-research-runs"}, {"agent", "claude"}};
+    fincept::workflow::WorkflowDef saved;
+    saved.nodes.append(node);
+    QSet<QString> scheduled{node.id};
+    research::ResearchGrants grants{{node.id, {"/public/company-research-runs", ca::AgentKind::Codex}}};
+    if (mutation == "missing-grant") grants.clear();
+    else if (mutation == "unknown-node") {
+        grants.insert("missing", grants.value(node.id));
+        scheduled.insert("missing");
+    } else if (mutation == "outside-run") scheduled.clear();
+    else if (mutation == "wrong-root") grants[node.id].root += "/other";
+    else if (mutation == "dynamic-root" || mutation == "relative-root") {
+        const QString root = mutation == "dynamic-root" ? "/public/{{input.folder}}" : "relative/folder";
+        grants[node.id].root = root;
+        saved.nodes[0].parameters.insert("research_root", root);
+    } else if (mutation == "disabled-node") saved.nodes[0].disabled = true;
+    else if (mutation == "wrong-type") saved.nodes[0].type = "utility.set";
+    else if (mutation == "invalid-agent") grants[node.id].agent = static_cast<ca::AgentKind>(999);
+    else if (mutation == "dynamic-default") saved.nodes[0].parameters.insert("agent", "{{input.agent}}");
+    else if (mutation == "duplicate-id") saved.nodes.append(node);
+    const auto before = saved.nodes.first().parameters;
+    QString error;
+    QVERIFY(!research::confirmed_workflow(saved, scheduled, grants, &error));
+    QVERIFY(!error.isEmpty());
+    QCOMPARE(saved.nodes.first().parameters, before);
+}
+void TstWorkbenchResearch::partial_execution_grants_only_scheduled_research() {
+    fincept::workflow::NodeDef first;
+    first.id = "earlier-research";
+    first.type = research::kNodeType;
+    first.parameters = {{"research_root", "/public/company-research-runs"}, {"agent", "claude"}};
+    auto second = first;
+    second.id = "scheduled-research";
+    fincept::workflow::WorkflowDef saved;
+    saved.nodes = {first, second};
+    const research::ResearchGrants grants{{second.id, {"/public/company-research-runs", ca::AgentKind::Codex}}};
+    QString error;
+    const auto runtime = research::confirmed_workflow(saved, {second.id}, grants, &error);
+    QVERIFY2(runtime.has_value(), qPrintable(error));
+    QCOMPARE(runtime->nodes[0].parameters.value("agent").toString(), QStringLiteral("claude"));
+    QCOMPARE(runtime->nodes[1].parameters.value("agent").toString(), QStringLiteral("codex"));
+    QVERIFY(!research::permits_node(grants, 0, first.id, "/public/company-research-runs", ca::AgentKind::Claude));
+    QVERIFY(!research::confirmed_workflow(saved, {first.id, second.id}, grants, &error));
+}
+
 void TstWorkbenchResearch::constructs_read_only_requests_from_trusted_selection_data() {
     QTest::addColumn<QString>("selected_agent");
     QTest::newRow("codex") << QStringLiteral("codex");
@@ -331,6 +434,8 @@ void TstWorkbenchResearch::constructs_read_only_requests_from_trusted_selection(
     QFETCH(QString, selected_agent);
     PackageFixture f;
     QVERIFY(f.valid);
+    f.prompt = (selected_agent == "claude" ? QByteArray("CODEX REVIEW") : QByteArray("CLAUDE REVIEW")) +
+               ": Reuse supplied research; no new paid synthesis.\n";
     // Even re-signed evidence/metadata cannot override the locally approved
     // account, model or permissions. Unsupported option fields stay inert.
     const QString injected_agent = selected_agent == "codex" ? "claude" : "codex";
@@ -355,6 +460,11 @@ void TstWorkbenchResearch::constructs_read_only_requests_from_trusted_selection(
     QCOMPARE(request.mode, ca::RunMode::Analysis);
     QVERIFY(request.use_fincept_tools);
     QCOMPARE(request.research_tool_profile, QStringLiteral("public-research-v2"));
+    const QString expected_author = selected_agent == "claude" ? QStringLiteral("Claude Code") : QStringLiteral("Codex");
+    QVERIFY(request.prompt.startsWith(QStringLiteral("Actual selected research agent: %1.").arg(expected_author)));
+    QVERIFY(request.prompt.contains(QStringLiteral("Identify the report's authoring agent as %1.").arg(expected_author)));
+    QVERIFY(request.prompt.contains("same-provider or unknown-provenance review"));
+    QVERIFY(request.prompt.contains("Any reuse-only or no-new-paid-research restriction in the brief remains binding."));
     QCOMPARE(request.model, selected_agent == "claude" ? QStringLiteral("claude-opus-5-5") : QString());
     QCOMPARE(request.max_budget_usd, 0.0);
     QCOMPARE(request.origin, QStringLiteral("workflow_research"));
