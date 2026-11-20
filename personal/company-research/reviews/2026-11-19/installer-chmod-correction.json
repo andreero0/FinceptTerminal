@@ -1,0 +1,9 @@
+{
+  "installer": "/Users/kentrologia/Dev/worktrees/FinceptTerminal/research-council/fincept-qt/build/install-council-update.py",
+  "before_sha256": "b29479dea78df33d7785aaa91e0d6bc3f87c77da8bf8a1db5ce290355186845d",
+  "after_sha256": "2f91365e9604b1612061dbf3a5c94cc07623fb763cc62aa3d501535f51df7f42",
+  "change": "one chmod line immediately after ditto; no other byte differences",
+  "diagnostic": "install-copy-root-mode-diagnostic.json",
+  "installer_executed_by_this_task": false,
+  "app_or_process_mutations_by_this_task": false
+}

@@ -1,0 +1,19 @@
+{
+  "verified_at_utc": "2026-11-19T23:57:25.268474+00:00",
+  "stage": "05",
+  "main_sha256": "0b61e679cca1cddfc90a8c605572b06b43f5a603f098e9937f7f6df9d81d28ab",
+  "helper_sha256": "e81e3df8b5d7d07722bd72ea9f7f69e4979f6e26620f5bbbcd319dc55c25f415",
+  "single_instance_pid": 75850,
+  "startup_pin_prompt": false,
+  "automatic_auth_restore": true,
+  "same_completed_request_recovered": "932f75fa-d565-4bac-b59c-ff517c1d71c8",
+  "report_opened_from_ui": true,
+  "member_folder_and_scorecard_previously_opened": true,
+  "cleanup_pending": false,
+  "installer_preflight": "passed while all Fincept processes were stopped",
+  "installed_app_changed": false,
+  "source_private_head": "f6a499ea",
+  "pr": "https://github.com/andreero0/FinceptTerminal-personal/pull/6",
+  "pr_ready_for_review": true,
+  "cloud_ci": "Previous jobs blocked by account gate; local verification documented; not a full remoteCI pass"
+}

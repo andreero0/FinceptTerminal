@@ -1,0 +1,20 @@
+{
+  "cause_reproduced": [
+    {
+      "path": ".",
+      "differing_fields": [
+        "mode"
+      ],
+      "source_mode": "0o755",
+      "copied_mode": "0o700"
+    }
+  ],
+  "copied_signature": "deep strict passed before mode correction",
+  "only_fix_applied": "chmod copied outer directory to exact source mode",
+  "complete_metadata_match_after_fix": true,
+  "original_directory_identity_preserved": true,
+  "candidate_source_unchanged": true,
+  "installer_main_executed": false,
+  "installed_app_changed": false,
+  "temporary_copy_removed": true
+}
