@@ -1,5 +1,7 @@
 #include "auth/InactivityGuard.h"
 
+#include <utility>
+
 #include "auth/SecurityAuditLog.h"
 #include "core/logging/Logger.h"
 
@@ -82,12 +84,18 @@ void InactivityGuard::set_terminal_locked(bool locked) {
     else
         LOG_INFO("Auth", "Terminal unlocked");
     s_inactivity_guard_lock_reason = nullptr;
+    // A real flip, even one made from inside a reassert's handlers, is never a re-send.
+    const bool was_reasserting = std::exchange(reasserting_, false);
     emit terminal_locked_changed(locked);
+    reasserting_ = was_reasserting;
 }
 
 void InactivityGuard::reassert_lock() {
-    if (terminal_locked_)
+    if (terminal_locked_) {
+        const bool was = std::exchange(reasserting_, true);
         emit terminal_locked_changed(true);
+        reasserting_ = was;
+    }
 }
 
 void InactivityGuard::reset_timer() {

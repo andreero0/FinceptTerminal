@@ -1952,7 +1952,9 @@ int main(int argc, char* argv[]) {
         if (fincept::auth::PinManager::instance().has_pin() && (auth.is_authenticated() || auth.is_loading())) {
             // DEBUG: InactivityGuard writes the one "Terminal locked" line.
             LOG_DEBUG("App", "PIN set and a saved session — the terminal starts locked");
-            fincept::auth::InactivityGuard::instance().set_terminal_locked(true);
+            // Research build: the opt-out may release this lock once the saved
+            // session is verified (AuthManager::raise_startup_lock).
+            auth.raise_startup_lock();
         }
     }
 

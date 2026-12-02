@@ -157,6 +157,144 @@ class TstStartupPin : public QObject {
         p.require_unlock(); // an actual new request still wins immediately
         QVERIFY(!p.local_unlocked());
     }
+    // Research build: 4.5.3 starts locked whenever a PIN and a saved session exist
+    // (main.cpp). With the opt-out set, that start-up lock is held as releasable:
+    // the verified saved session may still open the terminal, as it did in 4.5.1.
+    void opt_out_releases_its_own_startup_lock() {
+        StartupPinPolicy p;
+        p.begin_restore(true);
+        p.hold_startup_lock();
+        p.observe_terminal_lock(); // the start-up lock's own flip
+        p.end_startup_lock_flip();
+        QVERIFY(!p.consume(true, true, true, false, false, true)); // still validating
+        p.finish_restore(true);
+        QVERIFY(p.consume(true, false, true, false, false, true)); // window shows the start-up lock
+        QVERIFY(p.local_unlocked());
+        QVERIFY(!p.consume(true, false, true, false, false, true)); // one consumer
+    }
+    void plain_startup_lock_keeps_upstream_behaviour() {
+        StartupPinPolicy p; // opt-out unset: main.cpp locks without holding
+        p.begin_restore(true);
+        p.observe_terminal_lock();
+        p.finish_restore(true);
+        QVERIFY(!p.consume(true, false, true, false, false, true));
+        QVERIFY(!p.consume(true, false, true, false, false, false));
+        QVERIFY(!p.local_unlocked());
+    }
+    void held_startup_lock_still_honours_preference_and_pin_state_data() {
+        QTest::addColumn<bool>("authenticated");
+        QTest::addColumn<bool>("has_pin");
+        QTest::addColumn<bool>("blocked");
+        QTest::addColumn<bool>("required");
+        QTest::addColumn<bool>("verified");
+        QTest::newRow("preference-on") << true << true << false << true << true;
+        QTest::newRow("no-pin") << true << false << false << false << true;
+        QTest::newRow("locked-out") << true << true << true << false << true;
+        QTest::newRow("signed-out") << false << true << false << false << true;
+        QTest::newRow("validation-failed") << true << true << false << false << false;
+    }
+    void held_startup_lock_still_honours_preference_and_pin_state() {
+        QFETCH(bool, authenticated);
+        QFETCH(bool, has_pin);
+        QFETCH(bool, blocked);
+        QFETCH(bool, required);
+        QFETCH(bool, verified);
+        StartupPinPolicy p;
+        p.begin_restore(true);
+        p.hold_startup_lock();
+        p.observe_terminal_lock();
+        p.end_startup_lock_flip();
+        p.finish_restore(verified);
+        QVERIFY(!p.consume(authenticated, false, has_pin, blocked, required, true));
+        QVERIFY(!p.consume(true, false, true, false, false, true));
+        QVERIFY(!p.local_unlocked());
+    }
+    void explicit_lock_after_held_startup_lock_wins() {
+        StartupPinPolicy p;
+        p.begin_restore(true);
+        p.hold_startup_lock();
+        p.observe_terminal_lock();
+        p.end_startup_lock_flip();
+        p.require_unlock(); // manual / idle / minimize lock request
+        p.finish_restore(true);
+        QVERIFY(!p.consume(true, false, true, false, false, true));
+        QVERIFY(!p.local_unlocked());
+    }
+    void only_the_startup_flip_is_swallowed() {
+        StartupPinPolicy twice;
+        twice.begin_restore(true);
+        twice.hold_startup_lock();
+        twice.observe_terminal_lock();
+        twice.observe_terminal_lock(); // a second, real lock flip
+        twice.finish_restore(true);
+        QVERIFY(!twice.consume(true, false, true, false, false, true));
+        StartupPinPolicy no_flip; // flag was already set: nothing flipped
+        no_flip.begin_restore(true);
+        no_flip.hold_startup_lock();
+        no_flip.end_startup_lock_flip();
+        no_flip.observe_terminal_lock(); // the next flip is a real lock
+        no_flip.finish_restore(true);
+        QVERIFY(!no_flip.consume(true, false, true, false, false, true));
+    }
+    void hold_after_startup_closed_does_nothing() {
+        StartupPinPolicy p;
+        p.begin_restore(false); // no saved session
+        p.hold_startup_lock();
+        p.observe_terminal_lock();
+        p.end_startup_lock_flip();
+        p.finish_restore(true);
+        QVERIFY(!p.consume(true, false, true, false, false, true));
+    }
+    void reassert_keeps_held_startup_lock_releasable() {
+        // LockOverlayController re-emits the lock (reassert_lock) when the first
+        // window shows during validation: not a new lock request.
+        StartupPinPolicy p;
+        p.begin_restore(true);
+        p.hold_startup_lock();
+        p.observe_terminal_lock();
+        p.end_startup_lock_flip();
+        p.observe_terminal_lock(true); // reassert
+        p.observe_terminal_lock(true);
+        p.finish_restore(true);
+        QVERIFY(p.consume(true, false, true, false, false, true));
+        QVERIFY(p.local_unlocked());
+    }
+    void reassert_without_hold_keeps_upstream_revoke() {
+        StartupPinPolicy p;
+        p.begin_restore(true);
+        p.finish_restore(true);
+        p.observe_terminal_lock(true);
+        QVERIFY(!p.consume(true, false, true, false, false, false));
+    }
+    void reassert_after_startup_closed_cannot_rearm() {
+        StartupPinPolicy p;
+        p.begin_restore(true);
+        p.hold_startup_lock();
+        p.observe_terminal_lock();
+        p.end_startup_lock_flip();
+        p.require_unlock(); // manual lock
+        p.observe_terminal_lock(true);
+        p.finish_restore(true);
+        QVERIFY(!p.consume(true, false, true, false, false, true));
+    }
+    void hold_ends_with_pin_unlock_or_failed_validation() {
+        StartupPinPolicy typed; // user typed the PIN while the hold was up
+        typed.begin_restore(true);
+        typed.hold_startup_lock();
+        typed.observe_terminal_lock();
+        typed.end_startup_lock_flip();
+        typed.pin_verified();
+        QVERIFY(!typed.startup_lock_held());
+        typed.observe_terminal_lock(true); // a later reassert revokes as upstream
+        QVERIFY(!typed.local_unlocked());
+        StartupPinPolicy failed;
+        failed.begin_restore(true);
+        failed.hold_startup_lock();
+        failed.observe_terminal_lock();
+        failed.end_startup_lock_flip();
+        failed.finish_restore(false);
+        QVERIFY(!failed.startup_lock_held());
+    }
 };
 
 QTEST_GUILESS_MAIN(TstStartupPin)

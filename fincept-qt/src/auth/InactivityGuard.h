@@ -57,6 +57,9 @@ class InactivityGuard : public QObject {
     /// (its constructor shows the terminal until that check ends). Does not
     /// change the flag; every receiver is idempotent. No-op while unlocked.
     void reassert_lock();
+    /// True only while reassert_lock() is emitting (research build: lets
+    /// AuthManager tell a re-send from a new lock).
+    bool is_reasserting() const { return reasserting_; }
 
     // ── "Is anyone using the terminal?" — for background polling ───────────
     // Account / session polls must not run for a terminal nobody is using:
@@ -100,6 +103,7 @@ class InactivityGuard : public QObject {
     QTimer* timer_ = nullptr;
     bool enabled_ = false;
     bool terminal_locked_ = false;
+    bool reasserting_ = false;
     // Wall-clock timestamp of the last recorded user activity. Used by
     // check_for_resume_lock() to decide whether the machine slept through
     // the inactivity window (QTimer pauses during OS suspend).

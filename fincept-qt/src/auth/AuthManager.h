@@ -137,6 +137,9 @@ class AuthManager : public QObject {
     /// One-time startup preference, after successful saved-session validation.
     /// Does not verify a PIN or clear an active/manual lock.
     bool try_skip_startup_pin(bool window_locked);
+    /// Start-up lock (main.cpp). Releasable by try_skip_startup_pin only when the
+    /// startup-PIN opt-out is set; otherwise exactly upstream's lock.
+    void raise_startup_lock();
     bool has_local_unlock() const { return startup_pin_policy_.local_unlocked(); }
     void note_pin_verified() { startup_pin_policy_.pin_verified(); }
 

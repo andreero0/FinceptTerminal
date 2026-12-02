@@ -36,7 +36,7 @@ AuthManager::AuthManager() {
     connect(&guard, &InactivityGuard::lock_requested, this, [this]() { startup_pin_policy_.require_unlock(); });
     connect(&guard, &InactivityGuard::terminal_locked_changed, this, [this](bool locked) {
         if (locked)
-            startup_pin_policy_.require_unlock();
+            startup_pin_policy_.observe_terminal_lock(InactivityGuard::instance().is_reasserting());
     });
     // HttpClient inspects every Fincept 401 (before the caller's handler runs)
     // and reports the two that concern the session. Both singletons live for
@@ -430,6 +430,18 @@ bool AuthManager::try_skip_startup_pin(bool window_locked) {
     const bool blocked = pin.is_locked_out() || pin.failed_attempts() >= PinManager::kMaxAttempts;
     return startup_pin_policy_.consume(is_authenticated(), is_loading(), pin.has_pin(), blocked, required,
                                        window_locked || InactivityGuard::instance().is_terminal_locked());
+}
+
+void AuthManager::raise_startup_lock() {
+    // Research build: with the opt-out set, the start-up lock is held as
+    // releasable (StartupPinPolicy::hold_startup_lock); otherwise upstream's lock.
+    const auto setting = fincept::SettingsRepository::instance().get(QString::fromLatin1(kRequireStartupPin));
+    const bool required = startup_pin_required(setting.is_ok() ? setting.value() : QString(), setting.is_ok());
+    auto& guard = InactivityGuard::instance();
+    if (!required && !guard.is_terminal_locked())
+        startup_pin_policy_.hold_startup_lock();
+    guard.set_terminal_locked(true);
+    startup_pin_policy_.end_startup_lock_flip();
 }
 
 // ── Initialize ───────────────────────────────────────────────────────────────
