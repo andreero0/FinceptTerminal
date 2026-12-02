@@ -43,6 +43,10 @@ VERSION = "1.2"
 DEFAULT_URL = "http://127.0.0.1:41720/mcp"
 EDITION = "community"                       # the edition this bridge ships with
 TOKEN_ENV = "FINCEPT_COMMUNITY_MCP_TOKEN"   # edition-specific (EditionNames.h)
+# Research build: Ero's Claude Desktop, Codex and kentro-desk configs predate the
+# edition split and pass the (unchanged) token under the pre-split name. Read it
+# when the edition variable is unset. The server checks only the bearer value.
+LEGACY_TOKEN_ENV = "FINCEPT_MCP_TOKEN"
 URL_ENV = "FINCEPT_COMMUNITY_MCP_URL"
 MAX_IN_FLIGHT = 16         # concurrent requests to the terminal (notifications never wait for a slot)
 EOF_GRACE_SECONDS = 3.0    # after stdin closes, let in-flight replies land
@@ -488,7 +492,14 @@ def read_token(token_file):
         except OSError as exc:
             log("cannot read --token-file: %s" % exc)
             return ""
-    return os.environ.get(TOKEN_ENV, "").strip()
+    return env_token()
+
+
+def env_token():
+    """The bearer token from the environment: the edition variable, else the
+    pre-split one (LEGACY_TOKEN_ENV)."""
+    return (os.environ.get(TOKEN_ENV, "").strip()
+            or os.environ.get(LEGACY_TOKEN_ENV, "").strip())
 
 
 def main(argv=None):

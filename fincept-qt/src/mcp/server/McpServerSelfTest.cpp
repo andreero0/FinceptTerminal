@@ -5,6 +5,9 @@
 #include "mcp/McpInit.h"
 #include "mcp/McpProvider.h"
 #include "mcp/core/CoreTools.h"
+#ifdef FINCEPT_RESEARCH_MCP_COMPAT
+#include "mcp/compat/LegacyToolCompat.h"
+#endif
 #include "mcp/server/McpHttpServer.h"
 
 #include <QElapsedTimer>
@@ -209,7 +212,16 @@ int run_mcp_server_selftest() {
         pump_until([&provider]() { return provider.tool_count() > 0; }, 8000);
     if (provider.tool_count() == 0)
         initialize_all_tools();
-    rep.check(provider.tool_count() == static_cast<std::size_t>(core::core_tool_names().size()),
+    // Research build: the restored named tools follow the core tools (sorted).
+    QStringList expected_tools = core::core_tool_names();
+#ifdef FINCEPT_RESEARCH_MCP_COMPAT
+    {
+        QStringList extra = compat::compat_data_tool_names() + compat::compat_meta_tool_names();
+        extra.sort();
+        expected_tools += extra;
+    }
+#endif
+    rep.check(provider.tool_count() == static_cast<std::size_t>(expected_tools.size()),
               QStringLiteral("the ten core tools are registered"),
               QStringLiteral("%1 tools").arg(provider.tool_count()));
 
@@ -314,12 +326,13 @@ int run_mcp_server_selftest() {
             const bool read_only = ann.value(QStringLiteral("readOnlyHint")).toBool();
             const bool should_be = name == QLatin1String("ui_overview") || name == QLatin1String("ui_snapshot") ||
                                    name == QLatin1String("ui_read") || name == QLatin1String("ui_wait") ||
-                                   name == QLatin1String("ui_screenshot");
+                                   name == QLatin1String("ui_screenshot") ||
+                                   !core::core_tool_names().contains(name); // research compat tools read only
             // Observing tools are never destructive; every tool that acts may be.
             read_hints_ok = read_hints_ok && read_only == should_be &&
                             ann.value(QStringLiteral("destructiveHint")).toBool() == !should_be;
         }
-        rep.check(r.http.status == 200 && listed == core::core_tool_names(),
+        rep.check(r.http.status == 200 && listed == expected_tools,
                   QStringLiteral("tools/list returns exactly the ten core tools, in order"),
                   listed.join(QLatin1Char(',')));
         rep.check(!res.contains(QStringLiteral("nextCursor")), QStringLiteral("the whole catalogue fits one page"));

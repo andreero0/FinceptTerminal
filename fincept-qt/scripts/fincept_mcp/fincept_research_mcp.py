@@ -7,7 +7,6 @@ filtered here, and large/async result handles belong to this bridge process only
 import argparse
 import copy
 import json
-import os
 import re
 import threading
 import urllib.error
@@ -18,7 +17,7 @@ import sys
 
 # This entrypoint runs inside a signed app bundle; imports must not add unsealed files.
 sys.dont_write_bytecode = True
-from fincept_mcp_stdio import Bridge, TOKEN_ENV
+from fincept_mcp_stdio import Bridge, TOKEN_ENV, env_token  # noqa: F401 (TOKEN_ENV re-exported for tests)
 
 # Fixed, reviewed public-data capabilities, not names supplied by source text.
 PUBLIC_TOOLS = {
@@ -94,6 +93,12 @@ class ResearchBridge(Bridge):
         self._receipt_lock = threading.Lock()
 
     def upstream(self, name, arguments):
+        # 4.5.3's Bridge.headers() adds the bearer token only after GET /health
+        # (sent without a token) confirmed this edition; Bridge.forward() does that
+        # for proxied calls, this direct path must do it too.
+        verified, why = self.ensure_verified()
+        if not verified:
+            raise ValueError(why)
         message = {'jsonrpc': '2.0', 'id': uuid.uuid4().hex, 'method': 'tools/call',
                    'params': {'name': name, 'arguments': arguments}}
         request = urllib.request.Request(self.url, data=json.dumps(message).encode(), headers=self.headers(), method='POST')
@@ -261,7 +266,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', required=True)
     args = parser.parse_args()
-    return ResearchBridge(args.url, os.environ.get(TOKEN_ENV, '')).run()
+    return ResearchBridge(args.url, env_token()).run()
 
 
 if __name__ == '__main__':

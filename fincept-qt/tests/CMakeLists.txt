@@ -632,6 +632,19 @@ fincept_add_test(tst_mcp_server_engine
 find_package(Qt6 ${_FINCEPT_QT_VER_ARGS} QUIET COMPONENTS Network)
 target_link_libraries(tst_mcp_server_engine PRIVATE Qt6::Network)
 target_compile_definitions(tst_mcp_server_engine PRIVATE FINCEPT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+# Research build: the restored named MCP tools' plumbing (single-block results,
+# {truncated, result_id} parking + result_fetch, grace-window job receipts +
+# job_status / job_result) and the restored name list. QtCore + Concurrent.
+if(FINCEPT_RESEARCH_MCP_COMPAT)
+fincept_add_test(tst_mcp_legacy_compat
+    tst_mcp_legacy_compat.cpp
+    "${PROJECT_SOURCE_DIR}/src/mcp/compat/LegacyToolShape.cpp"
+    "${PROJECT_SOURCE_DIR}/src/mcp/JobRegistry.cpp"
+    "${PROJECT_SOURCE_DIR}/src/mcp/ResultStore.cpp"
+    "${PROJECT_SOURCE_DIR}/src/core/logging/Logger.cpp")
+find_package(Qt6 ${_FINCEPT_QT_VER_ARGS} QUIET COMPONENTS Concurrent)
+target_link_libraries(tst_mcp_legacy_compat PRIVATE Qt6::Concurrent)
+endif()
 fincept_add_test(tst_harness_arena_client
     tst_harness_arena_client.cpp
     "${PROJECT_SOURCE_DIR}/src/services/alpha_arena/ArenaDecisionParser.cpp")

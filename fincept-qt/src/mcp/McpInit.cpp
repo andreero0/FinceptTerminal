@@ -7,6 +7,9 @@
 #include "mcp/McpService.h"
 #include "mcp/TerminalMcpBridge.h"
 #include "mcp/core/CoreTools.h"
+#ifdef FINCEPT_RESEARCH_MCP_COMPAT
+#include "mcp/compat/LegacyToolCompat.h"
+#endif
 #include "mcp/server/McpHttpServer.h"
 
 #include <QCoreApplication>
@@ -81,6 +84,11 @@ void initialize_all_tools() {
     // for the bundled analytics scripts. Every screen is reachable through them,
     // so no screen needs a dedicated tool. See mcp/core/CoreTools.h.
     provider.register_tools(core::get_core_tools());
+#ifdef FINCEPT_RESEARCH_MCP_COMPAT
+    // Research build: the named read-only tools Ero's clients call (kentro-desk,
+    // Company Research bridge, stdio clients). See mcp/compat/LegacyToolCompat.h.
+    provider.register_tools(compat::get_compat_tools());
+#endif
 
     LOG_DEBUG(TAG, logf("Internal MCP tools registered", {{"count", static_cast<qint64>(provider.tool_count())}}));
 

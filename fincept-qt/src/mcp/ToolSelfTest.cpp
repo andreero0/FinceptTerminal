@@ -5,6 +5,9 @@
 #include "mcp/JobRegistry.h"
 #include "mcp/McpProvider.h"
 #include "mcp/core/CoreTools.h"
+#ifdef FINCEPT_RESEARCH_MCP_COMPAT
+#include "mcp/compat/LegacyToolCompat.h"
+#endif
 #include "mcp/core/PythonScriptTool.h"
 #include "mcp/server/CallApproval.h"
 #include "services/llm/LlmRequestPolicy.h"
@@ -95,6 +98,12 @@ int run_tool_selftest() {
     int catalogue_bytes = 0;
     for (const auto& t : tools) {
         registered.insert(t.name);
+#ifdef FINCEPT_RESEARCH_MCP_COMPAT
+        // Research build: restored named tools are checked by their own tests
+        // (tst_mcp_legacy_compat), not against the core catalogue's rules.
+        if (compat::compat_data_tool_names().contains(t.name) || compat::compat_meta_tool_names().contains(t.name))
+            continue;
+#endif
         if (!core::core_tool_names().contains(t.name))
             unexpected << t.name;
         if (!t.has_handler || !t.is_async)

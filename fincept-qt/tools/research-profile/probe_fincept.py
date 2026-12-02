@@ -42,9 +42,10 @@ def clean(text, token, limit=1000):
 
 def child_environment(token):
     env = dict(os.environ)
-    for key in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "FINCEPT_MCP_TOKEN"):
+    for key in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "FINCEPT_MCP_TOKEN", "FINCEPT_COMMUNITY_MCP_TOKEN"):
         env.pop(key, None)
-    env["FINCEPT_MCP_TOKEN"] = token
+    # The 4.5.3 bridge reads the edition variable first (fincept_mcp_stdio.TOKEN_ENV).
+    env["FINCEPT_COMMUNITY_MCP_TOKEN"] = token
     extra = [str(Path.home() / ".local/bin"), "/opt/homebrew/bin", "/usr/local/bin",
              str(Path.home() / ".npm-global/bin"), str(Path.home() / ".bun/bin")]
     env["PATH"] = ":".join(dict.fromkeys(extra + env.get("PATH", "").split(":")))

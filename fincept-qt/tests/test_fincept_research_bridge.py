@@ -119,6 +119,35 @@ class Tests(unittest.TestCase):
         discovery=object_payload(b.call('tool_list',{'query':'filing','top_k':20}))
         self.assertEqual({x['name'] for x in discovery['tools']},set(PUBLIC_TOOLS))
         self.assertEqual(b.calls,[])
+    def test_upstream_sends_token_after_edition_check(self):
+        import http.server, threading
+        seen = []
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a): pass
+            def _send(self, code, obj):
+                body = json.dumps(obj).encode()
+                self.send_response(code); self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
+            def do_GET(self):
+                seen.append(('GET', self.path, self.headers.get('Authorization')))
+                self._send(200, {'ok': True, 'edition': 'community'})
+            def do_POST(self):
+                self.rfile.read(int(self.headers.get('Content-Length', 0)))
+                auth = self.headers.get('Authorization')
+                seen.append(('POST', self.path, auth))
+                if auth != 'Bearer synthetic-test-token':
+                    return self._send(401, {'error': 'unauthorized'})
+                self._send(200, {'jsonrpc': '2.0', 'id': 1, 'result': ok({'fine': True})})
+        server = http.server.HTTPServer(('127.0.0.1', 0), H)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            b = ResearchBridge('http://127.0.0.1:%d/mcp' % server.server_port, 'synthetic-test-token')
+            self.assertFalse(b.upstream('tool_describe', {'name': 'get_quote'}).get('isError'))
+        finally:
+            server.shutdown()
+        self.assertEqual(seen[0][:2], ('GET', '/health'))
+        self.assertIsNone(seen[0][2])  # the token never goes to an unverified server
+        self.assertEqual(seen[1], ('POST', '/mcp', 'Bearer synthetic-test-token'))
     def test_notifications_never_execute_tools(self):
         b=FakeBridge();self.assertIsNone(b.respond_one({'jsonrpc':'2.0','method':'tools/call','params':{'name':'tool_invoke','arguments':{'tool':'get_quote'}}}))
         self.assertEqual(b.calls,[])

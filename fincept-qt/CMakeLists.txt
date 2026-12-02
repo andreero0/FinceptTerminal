@@ -1223,6 +1223,7 @@ set(MCP_SOURCES
     src/mcp/core/ReportTool.cpp
     src/mcp/core/ReportToolBackend.cpp
 )
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/research_mcp_compat.cmake)
 
 # Trading
 set(TRADING_SOURCES

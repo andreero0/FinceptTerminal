@@ -6,7 +6,7 @@ DUMP=BASE.parents[1]/'build/macos-release/tests/research_profile_config'
 fixture=BASE/'live-fixture'; run=fixture/'analysis-probe';run.mkdir(parents=True,exist_ok=True)
 (fixture/'EVIDENCE.json').write_text(json.dumps({'issuer':'Example domain','ticker':'TEST','test':'research permissions only'}))
 ENV=dict(os.environ)
-for key in ['CLAUDECODE','CLAUDE_CODE_ENTRYPOINT','CLAUDE_AGENT_SDK_VERSION','FINCEPT_MCP_TOKEN']:
+for key in ['CLAUDECODE','CLAUDE_CODE_ENTRYPOINT','CLAUDE_AGENT_SDK_VERSION','FINCEPT_MCP_TOKEN','FINCEPT_COMMUNITY_MCP_TOKEN']:
  ENV.pop(key,None)
 ENV['PATH']=str(pathlib.Path.home()/'.local/bin')+':/opt/homebrew/bin:'+ENV.get('PATH','')
 def generated(mode,metadata=None):

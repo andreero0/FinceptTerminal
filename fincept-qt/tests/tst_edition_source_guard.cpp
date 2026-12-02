@@ -106,6 +106,10 @@ const QSet<QString>& allow_list() {
         QStringLiteral("src/core/config/EditionNames.h|pre-split MCP entry name"),
         QStringLiteral("src/core/config/EditionNames.h|shared MCP token variable"),
         QStringLiteral("src/core/config/EditionNames.h|private build MCP port"),
+        // Research build: the stdio bridge also reads the pre-split token
+        // variable, because Ero's Claude Desktop, Codex and kentro-desk configs
+        // pass the (unchanged) token under that name. The edition variable wins.
+        QStringLiteral("scripts/fincept_mcp/fincept_mcp_stdio.py|shared MCP token variable"),
         // The copy source of the one-time script-data copy.
         QStringLiteral("scripts/fincept_paths.py|home .fincept folder"),
         // Report Builder reads the autosave earlier releases left in the temp

@@ -67,7 +67,8 @@ def read_log(path):
 def probe():
     started = time.monotonic()
     env = dict(os.environ)
-    for key in ('CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_AGENT_SDK_VERSION', 'FINCEPT_MCP_TOKEN'):
+    for key in ('CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_AGENT_SDK_VERSION', 'FINCEPT_MCP_TOKEN',
+                'FINCEPT_COMMUNITY_MCP_TOKEN'):
         env.pop(key, None)
     env['PATH'] = str(Path.home() / '.local/bin') + ':/opt/homebrew/bin:' + env.get('PATH', '')
     if any(env.get(key) for key in ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CLAUDE_CODE_OAUTH_TOKEN')):
