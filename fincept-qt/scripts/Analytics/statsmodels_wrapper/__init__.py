@@ -9,15 +9,11 @@ Comprehensive wrapper for statsmodels library covering:
 - Statistical tests (t-tests, ANOVA, proportions, diagnostics)
 - Power analysis (t-test, F-test, proportions, ANOVA)
 - Multivariate analysis (PCA, Factor Analysis, MANOVA, Canonical Correlation)
-- Robust regression (RLM, MAD, Huber scale)
-- Survival analysis (Cox PH, Kaplan-Meier, Log-rank test)
 - Nonparametric methods (KDE, Kernel Regression, LOWESS)
-- GAM (Generalized Additive Models)
+
+CLIs: statsmodels_cli.py (imports this package) and statsmodels_service.py (AI Quant Lab
+"Statsmodels" panel, self-contained).
 """
-
-
-# Import stats_extended module (100+ additional statistical functions)
-from . import stats_extended
 
 
 __all__ = [
@@ -50,17 +46,14 @@ __all__ = [
     'anova_power',
     # Multivariate
     'perform_pca', 'perform_factor_analysis', 'perform_manova', 'canonical_correlation',
-    # Robust
-    'fit_rlm', 'mad', 'huber_scale', 'huber_location_scale',
-    # Survival
-    'fit_cox_ph', 'survdiff', 'kaplan_meier',
     # Nonparametric
     'kernel_density_estimation', 'kernel_regression', 'lowess_smoothing', 'multivariate_kde',
-    # GAM
-    'fit_glm_gam', 'fit_gam_formula',
-    # Extended stats module (100+ functions - access via stats_extended.function_name)
+    # Extended stats module (84 thin statsmodels.stats wrappers - access via stats_extended.function_name)
     'stats_extended'
 ]
+
+# Submodules exposed as package attributes, imported on first access like the functions below.
+_LAZY_SUBMODULES = {"stats_extended"}
 
 
 # ── Lazy attribute resolution (PEP 562) ─────────────────────────────────────
@@ -154,28 +147,21 @@ _LAZY_ATTRS: dict[str, tuple[str, str]] = {
     "perform_factor_analysis": ("multivariate", "perform_factor_analysis"),
     "perform_manova": ("multivariate", "perform_manova"),
     "canonical_correlation": ("multivariate", "canonical_correlation"),
-    "fit_rlm": ("robust", "fit_rlm"),
-    "mad": ("robust", "mad"),
-    "huber_scale": ("robust", "huber_scale"),
-    "huber_location_scale": ("robust", "huber_location_scale"),
-    "fit_cox_ph": ("survival", "fit_cox_ph"),
-    "survdiff": ("survival", "survdiff"),
-    "kaplan_meier": ("survival", "kaplan_meier"),
     "kernel_density_estimation": ("nonparametric", "kernel_density_estimation"),
     "kernel_regression": ("nonparametric", "kernel_regression"),
     "lowess_smoothing": ("nonparametric", "lowess_smoothing"),
     "multivariate_kde": ("nonparametric", "multivariate_kde"),
-    "fit_glm_gam": ("gam", "fit_glm_gam"),
-    "fit_gam_formula": ("gam", "fit_gam_formula"),
 }
 
 
 def __getattr__(name: str):  # PEP 562
+    import importlib
+    if name in _LAZY_SUBMODULES:
+        return importlib.import_module(f".{name}", __name__)  # import binds it in globals()
     target = _LAZY_ATTRS.get(name)
     if target is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     submodule, original_name = target
-    import importlib
     mod = importlib.import_module(f".{submodule}", __name__)
     value = getattr(mod, original_name)
     globals()[name] = value  # cache for subsequent access
@@ -183,4 +169,4 @@ def __getattr__(name: str):  # PEP 562
 
 
 def __dir__() -> list[str]:
-    return sorted(set(globals()) | set(_LAZY_ATTRS))
+    return sorted(set(globals()) | set(_LAZY_ATTRS) | _LAZY_SUBMODULES)

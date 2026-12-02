@@ -18,7 +18,7 @@
 //
 // Result size: responses are shaped to a 24 KB budget (structure-aware, via
 // ResultStore/shrink_json). Anything trimmed is marked in place and the full
-// payload is parked for `result_fetch` — never silently cut.
+// payload is parked for `ui_read(ref=<result id>)` — never silently cut.
 //
 // Every request is also checked against auth/LoopbackGuard.h (Host must be our
 // own loopback authority; no cross-site fetch metadata), which is what stops a
@@ -43,17 +43,16 @@
 class QTcpServer;
 class QTcpSocket;
 class QThreadPool;
+class QTimer;
 
 namespace fincept::mcp {
 
-/// What an agent run is shown, and therefore what it may dispatch.
-///   Essentials — the agent config named no categories / name patterns: the
-///                curated essentials set (mcp/server/EssentialTools.h) incl.
-///                tool_list / tool_describe / tool_invoke, which reach every
-///                other tool the run's policy permits.
-///   Filtered   — the agent named categories or name patterns: exactly the
-///                matching tools (McpService::get_agent_tools), capped only by
-///                the agent's own max_tools.
+/// Which catalogue an agent run was configured for. The internal catalogue is
+/// the ten core tools, so both kinds now hold the same thing — every tool the
+/// run's policy permits (McpService::get_agent_tools, capped only by the
+/// agent's own max_tools). Kept so AgentService's run setup reads unchanged.
+///   Essentials — the agent config named no categories / name patterns.
+///   Filtered   — the agent named categories or name patterns.
 enum class AgentToolCatalog { Essentials, Filtered };
 
 class TerminalMcpBridge : public QObject {
@@ -163,6 +162,11 @@ class TerminalMcpBridge : public QObject {
     struct RequestState {
         QByteArray buffer;
         bool headers_parsed = false;
+        /// The request was answered or handed to a tool: one request per
+        /// connection, so anything that arrives later is ignored (a trailing
+        /// segment used to dispatch the same tool call a second time).
+        bool dispatched = false;
+        qint64 last_activity_ms = 0;
         QString method;
         QString path;
         int content_length = 0;
@@ -171,6 +175,9 @@ class TerminalMcpBridge : public QObject {
         /// try_dispatch() so the handlers don't re-walk the token map.
         QString run_token;
     };
+
+    /// Close connections that never completed a request (slow / stuck peers).
+    void sweep_connections();
 
     /// One live agent run: the tool policy its calls are held to.
     struct RunScope {
@@ -201,6 +208,7 @@ class TerminalMcpBridge : public QObject {
     void write_error(QTcpSocket* sock, int status, const QString& message);
 
     QTcpServer* server_ = nullptr;
+    QTimer* sweeper_ = nullptr;
     bool active_ = false;
     QString destructive_token_;
     QHash<QTcpSocket*, RequestState> states_;

@@ -1994,14 +1994,6 @@ Pasar, ekuitas, portofolio, wawasan makro.</translation>
         <translation>Penggunaan jaringan dihitung sebagai distribusi</translation>
     </message>
     <message>
-        <source>COMMERCIAL LICENSE</source>
-        <translation>LISENSI KOMERSIAL</translation>
-    </message>
-    <message>
-        <source>Required for commercial deployment</source>
-        <translation>Diperlukan untuk penerapan komersial</translation>
-    </message>
-    <message>
         <source>No source sharing required</source>
         <translation>Tidak perlu berbagi kode sumber</translation>
     </message>
@@ -2048,18 +2040,6 @@ Pasar, ekuitas, portofolio, wawasan makro.</translation>
     <message>
         <source>License (AGPL-3.0)</source>
         <translation>Lisensi (AGPL-3.0)</translation>
-    </message>
-    <message>
-        <source>Commercial License</source>
-        <translation>Lisensi Komersial</translation>
-    </message>
-    <message>
-        <source>Trademark Policy</source>
-        <translation>Kebijakan Merek Dagang</translation>
-    </message>
-    <message>
-        <source>Contributor CLA</source>
-        <translation>CLA Kontributor</translation>
     </message>
     <message>
         <source>Official Website</source>
@@ -20483,8 +20463,8 @@ Expected format:
         <translation>PENYEDIAAN LAYANAN</translation>
     </message>
     <message>
-        <source>Provide and maintain terminal features, process transactions, and deliver data feeds</source>
-        <translation>Menyediakan dan memelihara fitur terminal, memproses transaksi, dan menyalurkan umpan data</translation>
+        <source>Provide and maintain terminal features and process transactions</source>
+        <translation>Menyediakan dan memelihara fitur terminal serta memproses transaksi</translation>
     </message>
     <message>
         <source>SECURITY</source>
@@ -31534,8 +31514,8 @@ Buat tiket asli dan tim kami akan merespons dalam 24 jam.</translation>
         <translation>DESKRIPSI LAYANAN</translation>
     </message>
     <message>
-        <source>Fincept Terminal is a desktop financial intelligence terminal providing market data, analytics, trading tools, and AI-powered research capabilities.</source>
-        <translation>Fincept Terminal adalah terminal kecerdasan finansial desktop yang menyediakan data pasar, analitik, alat trading, dan kemampuan riset bertenaga AI.</translation>
+        <source>Fincept Terminal is open-source desktop software for financial research, with analytics, trading tools and AI-powered research. Market data is fetched on your device from the sources you choose; Fincept does not supply exchange price data.</source>
+        <translation>Fincept Terminal adalah perangkat lunak desktop sumber terbuka untuk riset keuangan, dengan analitik, alat trading, dan riset berbasis AI. Data pasar diambil di perangkat Anda dari sumber yang Anda pilih; Fincept tidak menyediakan data harga bursa.</translation>
     </message>
     <message>
         <source>USER ACCOUNTS AND REGISTRATION</source>
@@ -32205,24 +32185,20 @@ Buat tiket asli dan tim kami akan merespons dalam 24 jam.</translation>
         <translation>Hak Cipta 2024-2026 Fincept Corporation. Hak cipta dilindungi undang-undang.</translation>
     </message>
     <message>
-        <source>This software is licensed under AGPL-3.0-or-later for open source use, with a separate commercial license available for enterprise deployment.</source>
-        <translation>Perangkat lunak ini dilisensikan di bawah AGPL-3.0-or-later untuk penggunaan sumber terbuka, dengan lisensi komersial terpisah yang tersedia untuk penerapan perusahaan.</translation>
-    </message>
-    <message>
         <source>DATA PROVIDER ACKNOWLEDGMENTS</source>
         <translation>PENGHARGAAN PENYEDIA DATA</translation>
     </message>
     <message>
-        <source>Market data provided by various exchanges and data vendors</source>
-        <translation>Data pasar disediakan oleh berbagai bursa dan vendor data</translation>
+        <source>Market data fetched on your device from the exchanges, brokers and data vendors you choose</source>
+        <translation>Data pasar diambil di perangkat Anda dari bursa, broker, dan vendor data yang Anda pilih</translation>
     </message>
     <message>
         <source>Economic data from DBnomics, FRED, and government sources</source>
         <translation>Data ekonomi dari DBnomics, FRED, dan sumber pemerintah</translation>
     </message>
     <message>
-        <source>News data from licensed news aggregation services</source>
-        <translation>Data berita dari layanan agregasi berita berlisensi</translation>
+        <source>News from publishers' public RSS feeds</source>
+        <translation>Berita dari umpan RSS publik milik penerbit</translation>
     </message>
     <message>
         <source>Geopolitical data from HDX and public sources</source>

@@ -15,11 +15,8 @@
 
 using fincept::services::equity::EquityResearchService;
 
-// The lifecycle's debounce connection names this transport method. It must never
-// execute here; only synthetic data signals are used to test thread delivery.
-void EquityResearchService::search_symbols(const QString&) {
-    QFAIL("The lifecycle test must not invoke a data provider");
-}
+// Upstream v4.5.2+ dropped the search debounce, so the lifecycle no longer names a
+// transport method; only synthetic data signals are used to test thread delivery.
 
 class EquityServiceThreadTest : public QObject {
     Q_OBJECT
@@ -46,8 +43,8 @@ class EquityServiceThreadTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(initialized.load(), 2, 2000);
         QCOMPARE(services[0], services[1]);
         QCOMPARE(services[0]->thread(), QCoreApplication::instance()->thread());
+        // Upstream v4.5.2+ has no debounce timer; any child timer must still live on the GUI thread.
         const auto timers = services[0]->findChildren<QTimer*>();
-        QVERIFY(!timers.isEmpty());
         for (const auto* timer : timers)
             QCOMPARE(timer->thread(), QCoreApplication::instance()->thread());
         verify_dispatch(services[0], pool);

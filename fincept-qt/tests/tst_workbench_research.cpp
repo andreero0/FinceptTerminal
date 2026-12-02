@@ -373,7 +373,7 @@ void TstWorkbenchResearch::run_choice_changes_only_the_execution_copy() {
     const auto package = research::validate_package(f.root, f.collection);
     QVERIFY(package.ok());
     const auto request = research::make_run_request(package.package, "analysis", selected);
-    QCOMPARE(request.agent, selected);
+    QCOMPARE(request.harness, ca::research_harness_id(selected));
     QCOMPARE(request.model, selected == ca::AgentKind::Claude ? QStringLiteral("claude-opus-5-5") : QString());
     QCOMPARE(request.research_tool_profile, QStringLiteral("public-research-v2"));
 }
@@ -465,8 +465,8 @@ void TstWorkbenchResearch::constructs_read_only_requests_from_trusted_selection(
     const auto approved_agent = research::configured_agent(node_parameters);
     QVERIFY(approved_agent.has_value());
     const auto request = research::make_run_request(result.package, directory, *approved_agent);
-    QCOMPARE(request.agent, *approved_agent);
-    QCOMPARE(request.mode, ca::RunMode::Analysis);
+    QCOMPARE(request.harness, ca::research_harness_id(*approved_agent));
+    QCOMPARE(request.permission, ca::PermissionMode::ReadOnly);
     QVERIFY(request.use_fincept_tools);
     QCOMPARE(request.research_tool_profile, QStringLiteral("public-research-v2"));
     const QString expected_author = selected_agent == "claude" ? QStringLiteral("Claude Code") : QStringLiteral("Codex");

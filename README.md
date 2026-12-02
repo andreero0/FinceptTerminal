@@ -74,7 +74,7 @@ State-of-the-art financial intelligence platform with institutional-grade financ
 
 ## About
 
-**Fincept Terminal** is a native C++20 desktop terminal for financial research — Qt6 UI, embedded Python 3.11 analytics, one binary, no Electron.
+**Fincept Terminal** is a native C++20 desktop terminal for financial research — Qt6 UI, embedded Python 3.11 analytics, one binary, no Electron. It is an open-source research project and a free alternative to closed, paid finance terminals.
 
 Two editions run on one data core. **[Enterprise](https://fincept.in/enterprise)** is the private, closed-source build the team develops daily, for funds, family offices and research desks. **This repo** is the free AGPL-3.0 edition — learning, personal use, academic research — shipping one release a month.
 
@@ -86,7 +86,7 @@ Fincept account (this terminal): Free, or Pro at $10/month for monthly cloud cre
 |---|---|---|
 | **Licence** | AGPL-3.0 — strong copyleft | Proprietary — no copyleft to manage |
 | **Cost** | Free, plus your own data and LLM bills | **$15 / $30 / $45** per user/month |
-| **Data** | Free public feeds, your own API keys | Private datasets, deeper history, point-in-time |
+| **Data** | Fetched on your machine from your own sources and API keys | Private datasets, deeper history, point-in-time |
 | **AI** | Bring your own LLM key | 400–5,000 credits included · multi-agent research · private dataroom |
 | **Trading** | Paper + live trading via your broker | Managed live routing, execution analytics, priority SLA |
 | **Controls** | — | SSO/SAML, audit logs, RBAC, SLA-backed support |
@@ -117,15 +117,15 @@ Enterprise needs its own account — free Fincept logins don't sign in to it.
 ## Install
 
 <!-- DOWNLOAD-TABLE-START -->
-Latest release: **v4.5.1** — [View all releases](https://github.com/Fincept-Corporation/FinceptTerminal/releases/tag/v4.5.1)
+Latest release: **v4.5.2** — [View all releases](https://github.com/Fincept-Corporation/FinceptTerminal/releases/tag/v4.5.2)
 
 | Platform | Download | Run |
 |----------|----------|-----|
-| **Windows x64** | [FinceptTerminal-Windows-x64-setup.exe](https://github.com/Fincept-Corporation/FinceptTerminal/releases/download/v4.5.1/FinceptTerminal-4.5.1-windows-x64-setup.exe) | Run installer → launch `FinceptTerminal.exe` |
-| **Linux x64 (AppImage)** | [FinceptTerminal-Linux-x64.run](https://github.com/Fincept-Corporation/FinceptTerminal/releases/download/v4.5.1/FinceptTerminal-4.5.1-linux-x64-setup.run) | `chmod +x` → run installer |
-| **Linux x64 (Debian/Ubuntu)** | [FinceptTerminal-Linux-x64.deb](https://github.com/Fincept-Corporation/FinceptTerminal/releases/download/v4.5.1/FinceptTerminal-4.5.1-linux-x64.deb) | `sudo apt install ./FinceptTerminal-*.deb` |
-| **Linux x64 (Fedora/RHEL)** | [FinceptTerminal-Linux-x64.rpm](https://github.com/Fincept-Corporation/FinceptTerminal/releases/download/v4.5.1/FinceptTerminal-4.5.1-linux-x64.rpm) | `sudo dnf install ./FinceptTerminal-*.rpm` |
-| **macOS Apple Silicon** | [FinceptTerminal-macOS-arm64.dmg](https://github.com/Fincept-Corporation/FinceptTerminal/releases/download/v4.5.1/FinceptTerminal-4.5.1-macos-arm64-setup.dmg) | Open DMG → drag to Applications |
+| **Windows x64** | [FinceptTerminal-Windows-x64-setup.exe](https://github.com/Fincept-Corporation/FinceptTerminal/releases/download/v4.5.2/FinceptTerminal-4.5.2-windows-x64-setup.exe) | Run installer → launch `FinceptTerminal.exe` |
+| **Linux x64 (AppImage)** | [FinceptTerminal-Linux-x64.run](https://github.com/Fincept-Corporation/FinceptTerminal/releases/download/v4.5.2/FinceptTerminal-4.5.2-linux-x64-setup.run) | `chmod +x` → run installer |
+| **Linux x64 (Debian/Ubuntu)** | [FinceptTerminal-Linux-x64.deb](https://github.com/Fincept-Corporation/FinceptTerminal/releases/download/v4.5.2/FinceptTerminal-4.5.2-linux-x64.deb) | `sudo apt install ./FinceptTerminal-*.deb` |
+| **Linux x64 (Fedora/RHEL)** | [FinceptTerminal-Linux-x64.rpm](https://github.com/Fincept-Corporation/FinceptTerminal/releases/download/v4.5.2/FinceptTerminal-4.5.2-linux-x64.rpm) | `sudo dnf install ./FinceptTerminal-*.rpm` |
+| **macOS Apple Silicon** | [FinceptTerminal-macOS-arm64.dmg](https://github.com/Fincept-Corporation/FinceptTerminal/releases/download/v4.5.2/FinceptTerminal-4.5.2-macos-arm64-setup.dmg) | Open DMG → drag to Applications |
 <!-- DOWNLOAD-TABLE-END -->
 
 **Build from source** — Linux/macOS: `git clone … && ./setup.sh`. Windows and manual builds, the pinned toolchain (**CMake 3.27.7 · Ninja 1.11.1 · Qt 6.8.3 · Python 3.11.9**) and troubleshooting live in **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)**. Versions are pinned — newer or older ones are unsupported.
@@ -144,6 +144,16 @@ Latest release: **v4.5.1** — [View all releases](https://github.com/Fincept-Co
 - **Global intelligence** — maritime tracking, geopolitical analysis, relationship mapping
 
 Native C++20 · Qt6 · embedded Python 3.11 · single binary · no Node.js, no browser runtime.
+
+---
+
+## Where the data comes from
+
+**Fincept owns the code in this repository — not the market data you view with it.** The terminal is software that runs on your computer. Fincept does not supply, sell or resell exchange price data through it.
+
+- **Prices come from your own sources.** Quotes, charts, order books and option chains — for NSE, BSE or any other exchange — are fetched by the terminal on your machine, directly from the source you pick: your broker account, an exchange's public feed, or a provider such as Yahoo Finance, using your own login or API key.
+- **Each source's rules apply to its data.** Exchanges and brokers usually allow their data for your own use only. Showing it publicly or passing it on to others normally needs a licence from the exchange (for NSE, from NSE Data & Analytics). Broker APIs such as Kite Connect are for personal use.
+- **Fincept account features** — sign-in, AI on Fincept credits and, if you switch it on, sync of your own watchlists and portfolios — use Fincept's servers.
 
 ---
 

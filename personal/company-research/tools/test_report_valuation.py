@@ -7,7 +7,7 @@ import unittest
 from check_report_valuation import check_report, recompute
 
 ROOT=Path(__file__).resolve().parents[3]
-spec=importlib.util.spec_from_file_location('live_valuation',ROOT/'fincept-qt/scripts/mcp/research_valuation.py')
+spec=importlib.util.spec_from_file_location('live_valuation',ROOT/'fincept-qt/scripts/fincept_mcp/research_valuation.py')
 calculator=importlib.util.module_from_spec(spec);spec.loader.exec_module(calculator)
 
 

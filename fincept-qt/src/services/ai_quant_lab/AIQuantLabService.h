@@ -9,30 +9,59 @@
 #include <QPointer>
 #include <QProcess>
 
+#include <atomic>
 #include <functional>
+#include <memory>
 
 namespace fincept::services::quant {
 
 /// Singleton service for AI Quant Lab — dispatches to 18+ Python modules.
+///
+/// Request-scoped runs: while a RequestScope lives, every script the calls
+/// below start is tagged with its request id and cancel token. A tagged run
+/// answers through request_finished / request_failed only (never through
+/// result_ready / error_occurred), so a reply reaches exactly the view that
+/// asked for it, however late it arrives; raising the token stops the script
+/// (queued: never spawned; running: killed). Untagged calls behave as before.
+///
+///   const quint64 id = AIQuantLabService::next_request_id();
+///   auto cancel = std::make_shared<std::atomic<bool>>(false);
+///   { AIQuantLabService::RequestScope scope(id, cancel); svc.gs_greeks(params); }
+///   // later: request_finished(id, "gs_quant", "greeks", data)
 class AIQuantLabService : public QObject {
     Q_OBJECT
   public:
     static AIQuantLabService& instance();
+
+    /// A fresh, app-wide unique request id (never 0).
+    static quint64 next_request_id();
+
+    /// Tags the runs started on the GUI thread while it lives (see above).
+    /// Scopes do not nest: an inner scope replaces the outer one until it ends.
+    class RequestScope {
+      public:
+        RequestScope(quint64 request_id, std::shared_ptr<std::atomic<bool>> cancel);
+        ~RequestScope();
+        RequestScope(const RequestScope&) = delete;
+        RequestScope& operator=(const RequestScope&) = delete;
+        /// Scripts started (or answered from cache) under this scope so far.
+        int dispatched() const;
+
+      private:
+        quint64 prev_id_ = 0;
+        std::shared_ptr<std::atomic<bool>> prev_cancel_;
+        int prev_dispatched_ = 0;
+    };
 
     // ── Generic module execution ────────────────────────────────────────────
     /// Run any quant module by ID with JSON params
     void run_module(const QString& module_id, const QString& command, const QJsonObject& params);
 
     // ── Qlib core ───────────────────────────────────────────────────────────
-    void list_models();
-    void get_factor_library();
-    void train_model(const QJsonObject& params);
     void run_backtest(const QJsonObject& params);
-    void optimize_portfolio(const QJsonObject& params);
 
     // ── RL Trading ──────────────────────────────────────────────────────────
     void train_rl_agent(const QJsonObject& params);
-    void evaluate_rl_agent(const QJsonObject& params);
 
     // ── GS Quant ────────────────────────────────────────────────────────────
     void gs_risk_metrics(const QJsonObject& params);
@@ -42,9 +71,9 @@ class AIQuantLabService : public QObject {
     void gs_stress_test(const QJsonObject& params);
     void gs_backtest(const QJsonObject& params);
     void gs_statistics(const QJsonObject& params);
+    void gs_component_var(const QJsonObject& params);
 
     // ── Functime ────────────────────────────────────────────────────────────
-    void functime_check_status();
     void functime_forecast(const QJsonObject& params);
     void functime_anomaly_detection(const QJsonObject& params);
     void functime_seasonality(const QJsonObject& params);
@@ -53,16 +82,19 @@ class AIQuantLabService : public QObject {
     void functime_stationarity(const QJsonObject& params);
 
     // ── Statsmodels ─────────────────────────────────────────────────────────
-    void sm_check_status();
     void sm_ols(const QJsonObject& params);
     void sm_arima(const QJsonObject& params);
     void sm_stationarity_tests(const QJsonObject& params);
     void sm_acf_pacf(const QJsonObject& params);
     void sm_granger_causality(const QJsonObject& params);
     void sm_descriptive(const QJsonObject& params);
+    void sm_cointegration(const QJsonObject& params);
+    void sm_rolling_ols(const QJsonObject& params);
+    void sm_regime_switching(const QJsonObject& params);
+    void sm_pca(const QJsonObject& params);
+    void sm_decompose(const QJsonObject& params);
 
     // ── Fortitudo ───────────────────────────────────────────────────────────
-    void fort_check_status();
     void fort_portfolio_metrics(const QJsonObject& params);
     void fort_covariance_matrix(const QJsonObject& params);
     void fort_mean_variance_optimize(const QJsonObject& params);
@@ -71,27 +103,28 @@ class AIQuantLabService : public QObject {
     void fort_exp_decay_probabilities(const QJsonObject& params);
 
     // ── GluonTS ─────────────────────────────────────────────────────────────
-    void gluon_check_status();
     void gluon_probabilistic_forecast(const QJsonObject& params);
     void gluon_quantile_forecast(const QJsonObject& params);
     void gluon_distribution_fit(const QJsonObject& params);
     void gluon_evaluate_forecast(const QJsonObject& params);
     void gluon_seasonal_naive(const QJsonObject& params);
 
-    // ── CFA Quant ───────────────────────────────────────────────────────────
-    void cfa_trend_analysis(const QJsonObject& params);
-    void cfa_stationarity_test(const QJsonObject& params);
-    void cfa_arima(const QJsonObject& params);
-    void cfa_ml_prediction(const QJsonObject& params);
-    void cfa_pattern_discovery(const QJsonObject& params);
-    void cfa_bootstrap(const QJsonObject& params);
-    void cfa_data_quality(const QJsonObject& params);
-
     // ── Deep Agent (LangGraph multi-agent) ──────────────────────────────────
     /// `params`: task, agent_type, thread_id, config (LLM block). The payload —
     /// LLM key included — goes to Python on stdin, never argv. Without a
-    /// `config` (MCP / LLM-originated calls) the ai_quant_lab LLM profile is used.
+    /// `config` that names a provider the ai_quant_lab LLM profile is used.
     void run_deep_agent(const QJsonObject& params);
+
+    /// Deep Analysis tab probes: deepagents/cli.py check_status (is the library
+    /// importable) and list_capabilities (agent types → subagents). No LLM, no
+    /// key. Answered through `on_done` while `context` lives — never through
+    /// result_ready / error_occurred, whose deep_agent handlers would paint the
+    /// reply into the results pane and re-enable a run. `on_done` receives the
+    /// script's JSON object, or {"success": false, "error": …} when the run
+    /// failed. An unavailable library is a valid check_status answer:
+    /// {"available": false, "error": "<why>"}.
+    void deep_agent_check_status(QObject* context, std::function<void(const QJsonObject&)> on_done);
+    void deep_agent_list_capabilities(QObject* context, std::function<void(const QJsonObject&)> on_done);
 
     // ── RD-Agent (autonomous factor/model research) ──────────────────────────
     // Long tasks (start_* / resume) run as one child process per task, owned by
@@ -112,8 +145,6 @@ class AIQuantLabService : public QObject {
     void rd_agent_mcp_status();
 
     // ── Advanced ────────────────────────────────────────────────────────────
-    void list_advanced_models();
-    void create_advanced_model(const QJsonObject& params);
     void train_advanced_model(const QJsonObject& params);
 
     // ── Factor Discovery ────────────────────────────────────────────────────
@@ -177,7 +208,6 @@ class AIQuantLabService : public QObject {
     // ── Strategy Builder ────────────────────────────────────────────────────
     void strategy_create(const QString& type, const QJsonObject& params);
     void strategy_portfolio_metrics(const QJsonObject& params);
-    void strategy_list();
 
     // ── Data Processors ─────────────────────────────────────────────────────
     void dataproc_list_processors();
@@ -185,7 +215,6 @@ class AIQuantLabService : public QObject {
     void dataproc_process_data(const QJsonObject& params);
 
     // ── Quant Reporting ─────────────────────────────────────────────────────
-    void reporting_check_status();
     void reporting_ic_analysis(const QJsonObject& params);
     void reporting_model_performance(const QJsonObject& params);
     void reporting_cumulative_returns(const QJsonObject& params);
@@ -195,6 +224,13 @@ class AIQuantLabService : public QObject {
   signals:
     void result_ready(QString module_id, QString command, QJsonObject data);
     void error_occurred(QString module_id, QString message);
+    /// Reply of a tagged run (RequestScope). `data` is the script's JSON object.
+    void request_finished(quint64 request_id, QString module_id, QString command, QJsonObject data);
+    /// A tagged run failed (process error, script error envelope, cancelled, timed out).
+    void request_failed(quint64 request_id, QString module_id, QString message);
+    /// A local qlib dataset was built, updated or downloaded (tagged or not):
+    /// every dataset bar reads the list again.
+    void datasets_changed(QString module_id, QString command, QJsonObject data);
     /// Emitted during a streaming training run (currently: rl_trading/train).
     void training_progress(QString module_id, int step, int total, double reward_mean, double loss);
     void training_log(QString module_id, QString line, bool is_stderr);
@@ -208,13 +244,26 @@ class AIQuantLabService : public QObject {
     void run_python_cached(const QString& script, const QStringList& args, const QString& module_id,
                            const QString& command, int ttl_sec);
 
-    /// run_module() for module "deep_agent": the LangGraph deep agent
-    /// (execute_task) and every RD-Agent command, each to its implementation.
-    void run_deep_agent_command(const QString& command, const QJsonObject& params);
+    /// The request the next run belongs to (0 = untagged), and its cancel token; counts the dispatch.
+    struct Tag {
+        quint64 id = 0;
+        std::shared_ptr<std::atomic<bool>> cancel;
+    };
+    Tag take_tag();
+    /// Completion of a run: tagged → request_finished / request_failed, else result_ready / error_occurred.
+    void emit_done(const Tag& tag, const QString& module_id, const QString& command, const QJsonObject& data);
+    void emit_failed(const Tag& tag, const QString& module_id, const QString& message);
+
+    quint64 scope_id_ = 0;                          ///< RequestScope in force (GUI thread)
+    std::shared_ptr<std::atomic<bool>> scope_cancel_;
+    int scope_dispatched_ = 0;
 
     /// The LLM block for an agent run: the caller's `config` when it carries a
     /// provider, else the ai_quant_lab profile resolved from LlmProfileRepository.
     QJsonObject agent_llm_config(const QJsonObject& params) const;
+
+    /// One deepagents/cli.py read command for the probes above.
+    void deep_agent_query(const QString& command, QObject* context, std::function<void(const QJsonObject&)> on_done);
 
     // ── RD-Agent task registry ──────────────────────────────────────────────
     struct RdTask {

@@ -2,6 +2,7 @@
 // Public research capability profile. Paths come from the local installation,
 // never from collected evidence. No keys are copied into run arguments/files.
 #include "services/coding_agents/CodingAgentTypes.h"
+#include "services/harness/HarnessTypes.h"
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -137,11 +138,38 @@ inline QStringList codex_fincept_research_overrides(const QString& python, const
     const auto add = [&out](const QString& value) { out << "-c" << "mcp_servers.research_fincept." + value; };
     add("command=" + research_toml_string(python));
     add("args=" + research_toml_strings({bridge, "--url", url}));
-    add("env_vars=[\"FINCEPT_MCP_TOKEN\"]");
+    add("env_vars=" + research_toml_strings({QString::fromLatin1(harness::kMcpTokenEnvVar)}));
     add("enabled=true");
     add("enabled_tools=" + research_toml_strings(fincept_research_tools()));
     add("startup_timeout_sec=60");
     add("tool_timeout_sec=150");
     return out;
+}
+// Upstream harness model (v4.5.2+): the scoped profile as a RunSpec extension.
+// The Fincept bridge is present only for public-research-v2; it reads the
+// terminal's token from the edition's token variable in the child environment.
+inline harness::ResearchToolProfile research_tool_profile_spec(const QString& home, const QString& python = {},
+                                                              const QString& bridge = {}, const QString& url = {},
+                                                              const QStringList& add_dirs = {}) {
+    harness::ResearchToolProfile profile;
+    for (const auto& server : public_research_servers()) {
+        harness::ResearchStdioServer s;
+        s.name = server.name;
+        s.command = research_wrapper(home, server);
+        s.tools = server.tools;
+        profile.servers << s;
+    }
+    if (!bridge.isEmpty()) {
+        harness::ResearchStdioServer s;
+        s.name = QString::fromLatin1(kResearchFinceptServer);
+        s.command = python;
+        s.args = {bridge, QStringLiteral("--url"), url};
+        s.env_vars = {QString::fromLatin1(harness::kMcpTokenEnvVar)};
+        s.tools = fincept_research_tools();
+        s.tool_timeout_s = 150;
+        profile.servers << s;
+    }
+    profile.add_dirs = add_dirs;
+    return profile;
 }
 } // namespace fincept::services::coding_agents

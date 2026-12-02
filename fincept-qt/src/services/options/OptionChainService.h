@@ -14,8 +14,8 @@
 //
 // The service is a singleton so it can be registered from main.cpp and
 // looked up from any consumer screen. It DOES NOT spawn Python directly
-// (D1) — Greeks routing goes through PythonWorker. It is the sole hub
-// producer for the option:* topic family (D2).
+// (D1) — IV and Greeks are computed in-process (services/options/OptionPricing).
+// It is the sole hub producer for the option:* topic family (D2).
 //
 // Not thread-safe in the API surface; all entry points must be called
 // from the UI thread. Internal QtConcurrent work is marshalled back via
@@ -66,6 +66,17 @@ class OptionChainService : public QObject, public fincept::datahub::Producer {
     /// Last published chain snapshot — available immediately for sub-tabs
     /// that are lazily constructed after the initial chain publish.
     const fincept::services::options::OptionChain& last_chain() const { return last_chain_; }
+
+    /// The chain topic the F&O screen's Chain tab is showing (set by ChainSubTab).
+    /// The Builder / OI / Screener / Multi-Straddle tabs receive EVERY published
+    /// chain (other expiries, algo deployments' chains); they drop the ones that
+    /// are not this series. Empty = no filter. UI thread only.
+    void set_focus_topic(const QString& topic) { focus_topic_ = topic; }
+    QString focus_topic() const { return focus_topic_; }
+    /// True when `chain` is the focused series (or nothing is focused yet).
+    bool is_focus_chain(const fincept::services::options::OptionChain& chain) const {
+        return focus_topic_.isEmpty() || chain_topic(chain.broker_id, chain.underlying, chain.expiry) == focus_topic_;
+    }
 
     /// List underlyings + expiries from InstrumentService for picker UIs.
     /// For broker_id == "databento", returns hardcoded US equity list / cached expiries.
@@ -124,18 +135,12 @@ class OptionChainService : public QObject, public fincept::datahub::Producer {
     /// broker's get_quotes for the underlying on first call per session.
     double resolve_spot(const QString& broker_id, const QString& underlying);
 
-    /// Phase 3 — Greeks/IV via py_vollib daemon. Builds the contract list
-    /// from `chain` (skipping per-token throttled strikes which use cached
-    /// values), submits to OptionGreeksWorker, and on success patches the
-    /// chain rows in place + republishes on `topic`. Also publishes
-    /// `option:atm_iv:<broker>:<underlying>` and per-leg `option:tick:*`.
+    /// Phase 3 — IV + Greeks per leg, solved in-process from each leg's mid (else
+    /// LTP) with BSM (pricing::bsm_implied_vol / bsm_greeks): synchronous, ~0.4 ms
+    /// for a 600-contract chain. Legs inside the per-token throttle reuse their cached
+    /// values. Republishes `topic` with the enriched rows and publishes
+    /// `option:atm_iv:<broker>:<underlying>`.
     void enrich_with_greeks(const fincept::services::options::OptionChain& chain, const QString& topic);
-
-    /// True when `chain` belongs to the same (broker, underlying, expiry) series as
-    /// `last_chain_` but is OLDER than it — i.e. a newer snapshot was assembled while
-    /// an async Greeks job for `chain` was in flight, so republishing it would roll
-    /// the topic back to stale quotes.
-    bool is_superseded(const fincept::services::options::OptionChain& chain) const;
 
     /// Adopt a Greeks-enriched snapshot as `last_chain_` (when it is the same
     /// snapshot `last_chain_` holds) and tell signal consumers. `last_chain_` was
@@ -183,6 +188,7 @@ class OptionChainService : public QObject, public fincept::datahub::Producer {
     static double compute_t_years(const QString& expiry);
 
     fincept::services::options::OptionChain last_chain_;
+    QString focus_topic_; ///< see set_focus_topic()
     bool hub_registered_ = false;
     /// Extra symbols pinned per topic (e.g. by FnoDataBridge for algo legs).
     /// Unioned into the WS subscription set inside maybe_start_ws_stream.
@@ -193,7 +199,7 @@ class OptionChainService : public QObject, public fincept::datahub::Producer {
     /// Last spot snapshot per (broker, underlying) — refreshed each tick.
     QHash<QString, double> spot_cache_;
     /// Per-token last Greeks compute timestamp (ms since epoch) — used to
-    /// throttle py_vollib invocations to ≤1/500ms per strike per side.
+    /// throttle IV solves to ≤1/500ms per strike per side.
     QHash<qint64, qint64> last_greeks_compute_ms_;
     /// Last time (epoch ms) the day's ATM IV was written to `iv_history_daily`, per
     /// underlying — the write is a synchronous SQLite upsert on the UI thread and the

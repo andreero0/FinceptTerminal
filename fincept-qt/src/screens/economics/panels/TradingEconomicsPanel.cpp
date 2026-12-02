@@ -1,8 +1,10 @@
 // src/screens/economics/panels/TradingEconomicsPanel.cpp
 // Trading Economics panel. Requires TRADING_ECONOMICS_API_KEY env var.
 //
-// Working commands (with key): ratings, ratings_by_agency, bonds,
-//   us_treasuries, european_bonds, yield_curve, country_data, calendar
+// Commands (with key): ratings, us_treasuries, european_bonds, yield_curve <country>,
+//   country_data <country>, calendar. Countries go to the API by name ("united states"), the form
+//   its URLs take. "ratings" answers one row per country and agency (Country, Date, Agency, Rating,
+//   Outlook) — the API has no agency filter, so there is no separate by-agency dataset.
 // Response shape varies per command — normalised via extract_te_rows().
 #include "screens/economics/panels/TradingEconomicsPanel.h"
 
@@ -29,16 +31,27 @@ struct TeDataset {
 };
 
 static const QList<TeDataset> kTEDatasets = {
-    {"Credit Ratings (All)", "ratings", ""},         {"Credit Ratings by Agency", "ratings_by_agency", ""},
-    {"US Treasuries", "us_treasuries", ""},          {"European Bonds", "european_bonds", ""},
-    {"Bond Yield Curve", "yield_curve", "required"}, {"Country Economic Data", "country_data", "required"},
+    {"Credit Ratings (All)", "ratings", ""},
+    {"US Treasuries", "us_treasuries", ""},
+    {"European Bonds", "european_bonds", ""},
+    {"Bond Yield Curve", "yield_curve", "required"},
+    {"Country Economic Data", "country_data", "required"},
     {"Economic Calendar", "calendar", ""},
 };
 
 static const QList<QPair<QString, QString>> kTECountries = {
-    {"United States", "US"}, {"Germany", "DE"},   {"Japan", "JP"},  {"United Kingdom", "GB"},
-    {"France", "FR"},        {"Italy", "IT"},     {"China", "CN"},  {"Brazil", "BR"},
-    {"India", "IN"},         {"Australia", "AU"}, {"Canada", "CA"}, {"Spain", "ES"},
+    {"United States", "united states"},
+    {"Germany", "germany"},
+    {"Japan", "japan"},
+    {"United Kingdom", "united kingdom"},
+    {"France", "france"},
+    {"Italy", "italy"},
+    {"China", "china"},
+    {"Brazil", "brazil"},
+    {"India", "india"},
+    {"Australia", "australia"},
+    {"Canada", "canada"},
+    {"Spain", "spain"},
 };
 
 TradingEconomicsPanel::TradingEconomicsPanel(QWidget* parent)
@@ -49,8 +62,23 @@ TradingEconomicsPanel::TradingEconomicsPanel(QWidget* parent)
 }
 
 void TradingEconomicsPanel::activate() {
-    show_empty(tr("Set TRADING_ECONOMICS_API_KEY environment variable, then select a dataset and click FETCH\n"
-                  "Get a key at: tradingeconomics.com/api"));
+    // Nothing to prepare: without a key the results pane names TRADING_ECONOMICS_API_KEY; with one it
+    // shows the remembered result or a preview with FETCH (paid, rate-limited plan — never automatic).
+}
+
+QList<ui::Requirement> TradingEconomicsPanel::load_requirements() const {
+    return {ui::Requirement::api_key(QStringLiteral("TRADING_ECONOMICS_API_KEY"), QStringLiteral("Trading Economics"))};
+}
+
+EconPanelBase::LoadPolicy TradingEconomicsPanel::load_policy() const {
+    LoadPolicy p;
+    p.manual = true;
+    p.shape = ui::LoadingSkeleton::Shape::Table;
+    p.preview_title = tr("Trading Economics");
+    p.preview_message = tr("Credit ratings, indicators and forecasts from your Trading Economics plan.");
+    p.preview_run = tr("FETCH");
+    p.preview_note = tr("Counts against your Trading Economics plan's request quota");
+    return p;
 }
 
 void TradingEconomicsPanel::build_controls(QHBoxLayout* thl) {
@@ -63,13 +91,13 @@ void TradingEconomicsPanel::build_controls(QHBoxLayout* thl) {
     dataset_combo_ = new QComboBox;
     for (const auto& d : kTEDatasets)
         dataset_combo_->addItem(d.label, d.command);
-    dataset_combo_->setFixedHeight(26);
+    dataset_combo_->setMinimumHeight(26);
     dataset_combo_->setMinimumWidth(200);
 
     country_combo_ = new QComboBox;
     for (const auto& c : kTECountries)
         country_combo_->addItem(c.first, c.second);
-    country_combo_->setFixedHeight(26);
+    country_combo_->setMinimumHeight(26);
     country_combo_->setMinimumWidth(130);
     country_combo_->setToolTip(tr("Required for yield_curve and country_data"));
 
@@ -94,9 +122,9 @@ void TradingEconomicsPanel::on_fetch() {
     if (dataset.country_arg == "required" || dataset.country_arg == "optional")
         args << country;
 
-    services::EconomicsService::instance().execute(kTradingEconomicsSourceId, kTradingEconomicsScript, dataset.command,
-                                                   args,
-                                                   "te_" + dataset.command + (args.isEmpty() ? "" : "_" + country));
+    execute_query(kTradingEconomicsSourceId, kTradingEconomicsScript, dataset.command,
+                  args,
+                  "te_" + dataset.command + (args.isEmpty() ? "" : "_" + country));
 }
 
 // Normalise various Trading Economics response shapes into displayable rows.
@@ -129,9 +157,14 @@ static QJsonArray extract_te_rows(const QJsonObject& data) {
     if (!arr.isEmpty())
         return arr;
 
-    // Shape 5: single object with country data fields — wrap in array
-    if (data.contains("country") || data.contains("gdp") || data.contains("inflation")) {
-        return QJsonArray{data};
+    // Shape 5: country_data — {country, credit_ratings: {data: [...]}, bond_yields: {data: [...]},
+    // summary}: list the rating rows and the bond rows (each part may hold an {error} instead).
+    if (data.contains("credit_ratings") || data.contains("bond_yields")) {
+        QJsonArray rows;
+        for (const char* part : {"credit_ratings", "bond_yields"})
+            for (const auto& v : data.value(QLatin1String(part)).toObject().value(QStringLiteral("data")).toArray())
+                rows.append(v);
+        return rows;
     }
 
     return {};
@@ -145,9 +178,13 @@ void TradingEconomicsPanel::on_result(const QString& request_id, const services:
 
     if (!result.success) {
         const QString msg = result.error;
-        if (msg.contains("API key") || msg.contains("TRADING_ECONOMICS_API_KEY")) {
+        if (!result.error_code.isEmpty()) {
+            // The script named the failure ("[missing_key] …" + env key, "[auth_failed] …", a rate
+            // limit): the base shows that kind's own page.
+            show_error(msg);
+        } else if (msg.contains("API key") || msg.contains("TRADING_ECONOMICS_API_KEY")) {
             show_error(tr("Trading Economics API key not configured.\n"
-                          "Set TRADING_ECONOMICS_API_KEY environment variable.\n"
+                          "Add it in Settings > Credentials (TRADING_ECONOMICS_API_KEY).\n"
                           "Get a key at: tradingeconomics.com/api"));
         } else {
             show_error(msg);
@@ -161,7 +198,7 @@ void TradingEconomicsPanel::on_result(const QString& request_id, const services:
         if (!err.isEmpty() && err != "false") {
             if (err.contains("API key") || err.contains("TRADING_ECONOMICS")) {
                 show_error(tr("Trading Economics API key not configured.\n"
-                              "Set TRADING_ECONOMICS_API_KEY environment variable.\n"
+                              "Add it in Settings > Credentials (TRADING_ECONOMICS_API_KEY).\n"
                               "Get a key at: tradingeconomics.com/api"));
             } else {
                 show_error(err);
@@ -186,7 +223,7 @@ void TradingEconomicsPanel::on_result(const QString& request_id, const services:
         }
     }
     display(rows, title);
-    LOG_INFO("TradingEconomicsPanel", QString("Displayed %1 rows: %2").arg(rows.size()).arg(title));
+    LOG_DEBUG("TradingEconomicsPanel", QString("Displayed %1 rows: %2").arg(rows.size()).arg(title));
 }
 
 // ── i18n ──────────────────────────────────────────────────────────────────────

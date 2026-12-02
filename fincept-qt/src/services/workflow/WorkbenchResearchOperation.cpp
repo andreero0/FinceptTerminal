@@ -4,6 +4,7 @@
 #include "services/coding_agents/CodingAgentService.h"
 #include "services/coding_agents/PublicResearchTools.h"
 #include "mcp/server/McpHttpServer.h"
+#include "services/harness/HarnessRegistry.h"
 
 #include <QDir>
 #include <QFileInfo>
@@ -39,11 +40,12 @@ class Operation final : public QObject {
         QString error;
         // Resolve the selected CLI before consuming this package's one paid-run
         // reservation. A missing executable must not force evidence recollection.
-        service_->refresh_cli_detection();
-        if (!service_->cli_info(agent_).installed()) {
+        // Upstream v4.5.2+: the harness registry's cached detection replaces cli_info().
+        if (!harness::HarnessRegistry::instance().status(services::coding_agents::research_harness_id(agent_))
+                 .installation) {
             reported_ = true;
             state_.cancel();
-            callback_(false, {}, agent_display_name(agent_) +
+            callback_(false, {}, harness::HarnessRegistry::instance().display_name(services::coding_agents::research_harness_id(agent_)) +
                                       " CLI is unavailable. Configure it in Agent Workbench, then run this package again.", {});
             deleteLater();
             return;
@@ -82,7 +84,7 @@ class Operation final : public QObject {
             deleteLater();
             return;
         }
-        emit owner_->node_progress(node_, agent_display_name(agent_) + " company research started: " + id +
+        emit owner_->node_progress(node_, harness::HarnessRegistry::instance().display_name(services::coding_agents::research_harness_id(agent_)) + " company research started: " + id +
                                           ". Waiting for this run and its saved report.");
         finished(id);
         QTimer::singleShot(45 * 60 * 1000, this, [this]() {
@@ -120,7 +122,7 @@ class Operation final : public QObject {
         reported_ = true;
         QJsonObject output{{"record_kind", "workbench_research_result"}, {"ticker", package_.ticker},
                            {"request_id", package_.request_id}, {"run_id", state_.run_id()},
-                           {"agent", agent_id(agent_)},
+                           {"agent", services::coding_agents::research_harness_id(agent_)},
                            {"research_tool_profile", QString::fromLatin1(research::kResearchToolProfile)},
                            {"evidence_sha256", package_.evidence_sha256}, {"analysis_dir", directory_},
                            {"report_path", state_.report_path()}, {"research_recommendation_completed", state_.success()},

@@ -164,13 +164,15 @@ src/
 scripts/
 ├── Analytics/        # Analytics modules — equity, portfolio, derivatives,
 │                     #   fixed income, economics, corporate finance
-├── agents/           # AI agent frameworks (finagent_core, Geopolitics, HedgeFund, …)
-├── ai_quant_lab/     # ML, factor discovery, HFT, RL trading, vision quant
-├── agno_trading/     # Agno-based trading agents
-└── *.py              # 100+ top-level data fetchers (market, gov, economic, alt)
+├── agents/           # AI agent frameworks (finagent_core, deepagents, rdagents) + persona configs
+├── ai_quant_lab/     # Qlib / RD-Agent research tools
+├── strategies/       # Strategy library for the Fincept backtesting provider
+├── exchange/         # Crypto exchange daemon (ccxt)
+├── fincept_mcp/      # SEC EDGAR research + MCP stdio bridge
+└── *.py              # ~200 data connectors (*_data.py) and yfinance_data.py
 ```
 
-See `fincept-qt/CLAUDE.md` for the detailed service catalog and architecture rules.
+See `fincept-qt/scripts/README.md` and [PYTHON_CONTRIBUTOR_GUIDE.md](./PYTHON_CONTRIBUTOR_GUIDE.md) for how scripts are run and written, and `fincept-qt/CLAUDE.md` for the service catalog and architecture rules.
 
 ---
 
@@ -190,6 +192,7 @@ See `fincept-qt/CLAUDE.md` for the detailed service catalog and architecture rul
 - **Style:** match surrounding code. Do **not** run Black / autopep8 / isort on existing files.
 - **Logging:** use the `logging` module (`logger = logging.getLogger(__name__)`, `logger.info(...)`), never `print()`. Scripts run inside an embedded Qt runtime; `print()` output never reaches the user.
 - **Entry points:** C++ invokes scripts through `PythonRunner::instance().run(...)` — your script receives a JSON payload on stdin and must return JSON on stdout. See existing scripts in `scripts/` for the pattern.
+- **Data connectors:** fetch on the user's machine, with the user's own login or API key. Never route exchange price data through Fincept servers, and never scrape a site whose terms forbid automated collection (nseindia.com does). See [Where the data comes from](../README.md#where-the-data-comes-from).
 
 ### UI / design
 
@@ -268,4 +271,4 @@ Good first issues carry the `good-first-issue` label — those are the right sta
 ---
 
 **Repository:** https://github.com/Fincept-Corporation/FinceptTerminal
-**License:** AGPL-3.0-or-later
+**License:** AGPL-3.0-or-later — full text in [LICENSE](../LICENSE). By contributing you agree to the [contributor terms](../.github/CONTRIBUTING.md#contributor-terms).

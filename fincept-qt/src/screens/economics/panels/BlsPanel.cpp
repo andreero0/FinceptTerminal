@@ -1,12 +1,12 @@
 // src/screens/economics/panels/BlsPanel.cpp
 // BLS data panel. Requires BLS_API_KEY environment variable.
 //
-// Response shape (series overview commands):
-//   { series: [{series_id, title, data:[{year,period,value,...}]}] }
-// or for overview commands:
-//   { series_data: [...] } / { data: [...] }
+// Response shape (bls_data.py):
+//   get_series:  { success, data: { series_data: [row...], metadata, messages: [string...] } }
+//   overviews:   { success, data: { <group>: [row...], ..., summary | description } }
+//   row:         { symbol, year, period, date, value, title?, footnotes?, latest, annual_average? }
 //
-// Error shape when no key:
+// Error shape (PythonRunner turns it into a failed result):
 //   { error: true, message: "BLS API key required...", endpoint, status_code, timestamp }
 #include "screens/economics/panels/BlsPanel.h"
 
@@ -74,8 +74,13 @@ BlsPanel::BlsPanel(QWidget* parent) : EconPanelBase(kBlsSourceId, kBlsColor, par
 }
 
 void BlsPanel::activate() {
-    show_empty(tr("Set BLS_API_KEY environment variable, then select a series and click FETCH\n"
-                  "Get a free key at: data.bls.gov/registrationEngine/"));
+    // Nothing to prepare: the results pane runs the query on show — or, without a BLS key, shows the
+    // page that names BLS_API_KEY and opens Settings > Credentials.
+}
+
+QList<ui::Requirement> BlsPanel::load_requirements() const {
+    // bls_data.py refuses every call without it.
+    return {ui::Requirement::api_key(QStringLiteral("BLS_API_KEY"), QStringLiteral("BLS"))};
 }
 
 void BlsPanel::build_controls(QHBoxLayout* thl) {
@@ -88,7 +93,7 @@ void BlsPanel::build_controls(QHBoxLayout* thl) {
     preset_combo_ = new QComboBox;
     for (const auto& p : kBlsPresets)
         preset_combo_->addItem(p.label, p.command + "|" + p.series_id);
-    preset_combo_->setFixedHeight(26);
+    preset_combo_->setMinimumHeight(26);
     preset_combo_->setMinimumWidth(240);
 
     connect(preset_combo_, &QComboBox::currentIndexChanged, this, [this](int idx) {
@@ -104,13 +109,18 @@ void BlsPanel::build_controls(QHBoxLayout* thl) {
 
     series_input_ = new QLineEdit;
     series_input_->setPlaceholderText(tr("e.g. CES0000000001"));
-    series_input_->setFixedHeight(26);
-    series_input_->setFixedWidth(140);
+    series_input_->setMinimumHeight(26);
+    set_text_width(series_input_, 140);
 
     thl->addWidget(preset_lbl_ = lbl(tr("PRESET")));
     thl->addWidget(preset_combo_);
     thl->addWidget(series_lbl_);
     thl->addWidget(series_input_);
+    // A real default instead of "-- Select a series --": the U-3 unemployment rate (LNS14000000).
+    // Restored inputs replace it.
+    const int u3 = preset_combo_->findData(QStringLiteral("get_series|LNS14000000"));
+    if (u3 >= 0)
+        preset_combo_->setCurrentIndex(u3); // fills the series field
 }
 
 void BlsPanel::on_fetch() {
@@ -123,8 +133,8 @@ void BlsPanel::on_fetch() {
             return;
         }
         show_loading(tr("Fetching BLS series %1…").arg(sid));
-        services::EconomicsService::instance().execute(kBlsSourceId, kBlsScript, "get_series", {sid},
-                                                       "bls_series_" + sid);
+        execute_query(kBlsSourceId, kBlsScript, "get_series", {sid},
+                      "bls_series_" + sid);
         return;
     }
 
@@ -134,60 +144,74 @@ void BlsPanel::on_fetch() {
     if (preset.command == "get_series") {
         const QString sid = series_input_->text().trimmed().toUpper();
         const QString use_sid = sid.isEmpty() ? preset.series_id : sid;
-        services::EconomicsService::instance().execute(kBlsSourceId, kBlsScript, "get_series", {use_sid},
-                                                       "bls_series_" + use_sid);
+        execute_query(kBlsSourceId, kBlsScript, "get_series", {use_sid},
+                      "bls_series_" + use_sid);
     } else {
-        services::EconomicsService::instance().execute(kBlsSourceId, kBlsScript, preset.command, {},
-                                                       "bls_" + preset.command);
+        execute_query(kBlsSourceId, kBlsScript, preset.command, {},
+                      "bls_" + preset.command);
     }
 }
 
-// Normalize various BLS response shapes into a flat QJsonArray for display().
-static QJsonArray extract_bls_rows(const QJsonObject& data) {
-    // Shape 1: {series:[{series_id, title, data:[{year,period,value}]}]}
-    const QJsonArray series_arr = data["series"].toArray();
-    if (!series_arr.isEmpty()) {
-        QJsonArray rows;
-        for (const auto& sv : series_arr) {
-            const QJsonObject s = sv.toObject();
-            const QString title = s["title"].toString(s["series_id"].toString());
-            for (const auto& dv : s["data"].toArray()) {
-                QJsonObject row = dv.toObject();
-                row["series"] = title;
-                // BLS periods: M01–M12 monthly, M13 = ANNUAL AVERAGE,
-                // Q01–Q04 quarterly (Q05 = annual avg), S01–S02 semi-annual
-                // (S03 = annual avg), A01 annual.
-                const QString year = row["year"].toString();
-                const QString period = row["period"].toString();
-                if (year.isEmpty() || period.isEmpty())
-                    continue;
-                // Drop the synthetic annual-average rows: mixing them into a
-                // monthly/quarterly series inflates the point count and skews
-                // MIN/MAX/AVG, and (having no calendar date) they sorted to the
-                // front and could be picked up as CHANGE's "previous" value.
-                if (period == "M13" || period == "Q05" || period == "S03")
-                    continue;
-                const QChar freq = period.at(0);
-                const int num = period.mid(1).toInt();
-                if (freq == QLatin1Char('M'))
-                    row["date"] = year + "-" + QString::number(num).rightJustified(2, '0'); // 2024-03
-                else if (freq == QLatin1Char('Q'))
-                    row["date"] = year + "-Q" + QString::number(num); // 2024-Q1 (sorts correctly)
-                else if (freq == QLatin1Char('S'))
-                    row["date"] = year + "-S" + QString::number(num);
-                else
-                    row["date"] = year; // annual
-                rows.append(row);
-            }
-        }
-        return rows;
+// Flatten bls_data.py's answer (see the shape at the top of this file) into display rows
+// {date, value, series, series_id[, footnotes]}.
+static QJsonArray extract_bls_rows(const QJsonObject& result) {
+    const QJsonObject payload = result.value(QStringLiteral("data")).toObject();
+    QJsonArray source = payload.value(QStringLiteral("series_data")).toArray();
+    if (source.isEmpty()) {
+        // Overview commands: one array of rows per group (unemployment_rate, core_cpi, ...).
+        for (auto it = payload.constBegin(); it != payload.constEnd(); ++it)
+            if (it.value().isArray())
+                for (const auto& v : it.value().toArray())
+                    source.append(v);
     }
 
-    // Shape 2: {series_data:[...]} or {data:[...]}
-    QJsonArray fallback = data["series_data"].toArray();
-    if (fallback.isEmpty())
-        fallback = data["data"].toArray();
-    return fallback;
+    QJsonArray rows;
+    for (const auto& v : std::as_const(source)) {
+        if (!v.isObject())
+            continue; // e.g. the "messages" strings
+        const QJsonObject r = v.toObject();
+        // BLS periods: M01–M12 monthly, M13 = ANNUAL AVERAGE, Q01–Q04 quarterly (Q05 = annual
+        // avg), S01–S02 semi-annual (S03 = annual avg), A01 annual.
+        const QString year = r.value(QStringLiteral("year")).toVariant().toString();
+        const QString period = r.value(QStringLiteral("period")).toVariant().toString();
+        // Drop the synthetic annual-average rows: mixing them into a monthly/quarterly series
+        // inflates the point count and skews MIN/MAX/AVG and CHANGE's "previous" value.
+        if (r.value(QStringLiteral("annual_average")).toBool() || period == QLatin1String("M13") ||
+            period == QLatin1String("Q05") || period == QLatin1String("S03"))
+            continue;
+        QString date;
+        if (!year.isEmpty() && period.size() >= 2) {
+            const QChar freq = period.at(0);
+            const int num = period.mid(1).toInt();
+            if (freq == QLatin1Char('M'))
+                date = year + "-" + QString::number(num).rightJustified(2, '0'); // 2024-03
+            else if (freq == QLatin1Char('Q'))
+                date = year + "-Q" + QString::number(num); // 2024-Q1 (sorts correctly)
+            else if (freq == QLatin1Char('S'))
+                date = year + "-S" + QString::number(num);
+            else
+                date = year; // annual
+        } else {
+            date = r.value(QStringLiteral("date")).toVariant().toString(); // period-start date (older answers)
+        }
+        if (date.isEmpty())
+            continue;
+
+        const QString series_id = r.value(QStringLiteral("symbol")).toString();
+        QString series = r.value(QStringLiteral("title")).toString();
+        if (series.isEmpty())
+            series = series_id; // BLS has no catalog entry for some surveys (e.g. JOLTS)
+        QJsonObject row;
+        row[QStringLiteral("date")] = date;
+        row[QStringLiteral("value")] = r.value(QStringLiteral("value"));
+        row[QStringLiteral("series")] = series;
+        row[QStringLiteral("series_id")] = series_id;
+        const QString footnotes = r.value(QStringLiteral("footnotes")).toString();
+        if (!footnotes.isEmpty())
+            row[QStringLiteral("footnotes")] = footnotes;
+        rows.append(row);
+    }
+    return rows;
 }
 
 void BlsPanel::on_result(const QString& request_id, const services::EconomicsResult& result) {
@@ -198,9 +222,13 @@ void BlsPanel::on_result(const QString& request_id, const services::EconomicsRes
 
     if (!result.success) {
         const QString msg = result.error;
-        if (msg.contains("API key") || msg.contains("api_key") || msg.contains("BLS_API_KEY")) {
+        if (!result.error_code.isEmpty()) {
+            // The script named the failure ("[missing_key] …" + env key, "[auth_failed] …", a rate
+            // limit): the base shows that kind's own page.
+            show_error(msg);
+        } else if (msg.contains("API key") || msg.contains("api_key") || msg.contains("BLS_API_KEY")) {
             show_error(tr("BLS API key not configured.\n"
-                          "Set BLS_API_KEY environment variable.\n"
+                          "Add it in Settings > Credentials (BLS_API_KEY).\n"
                           "Free key at: data.bls.gov/registrationEngine/"));
         } else {
             show_error(msg);
@@ -213,7 +241,7 @@ void BlsPanel::on_result(const QString& request_id, const services::EconomicsRes
         const QString msg = result.data["message"].toString(result.data["error"].toString());
         if (msg.contains("API key") || msg.contains("BLS_API_KEY")) {
             show_error(tr("BLS API key not configured.\n"
-                          "Set BLS_API_KEY environment variable.\n"
+                          "Add it in Settings > Credentials (BLS_API_KEY).\n"
                           "Free key at: data.bls.gov/registrationEngine/"));
         } else {
             show_error(msg);
@@ -255,7 +283,7 @@ void BlsPanel::on_result(const QString& request_id, const services::EconomicsRes
     }
     set_series_meta(meta);
     display(rows, title);
-    LOG_INFO("BlsPanel", QString("Displayed %1 rows").arg(rows.size()));
+    LOG_DEBUG("BlsPanel", QString("Displayed %1 rows").arg(rows.size()));
 }
 
 // ── i18n ──────────────────────────────────────────────────────────────────────

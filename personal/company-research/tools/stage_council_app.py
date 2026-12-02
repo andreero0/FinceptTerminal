@@ -23,7 +23,7 @@ REPO = Path(__file__).resolve().parents[3]
 EXECUTABLE = "Contents/MacOS/FinceptTerminal"
 MAIN_RPATH = "@executable_path/../Frameworks"
 SCRIPT_LINK = "Contents/Resources/scripts"
-SCRIPT_UPDATES = ("mcp/edgar/base.py", "council_handoff.py")
+SCRIPT_UPDATES = ("fincept_mcp/edgar/base.py", "council_handoff.py")
 REPAIRED_RUNTIME = {
     "Contents/Frameworks/QtGui.framework/Versions/A/QtGui": "c94ceeb295ab7257608d32c400c15653b651f41c0512e6a03cec1522eedba976",
     "Contents/PlugIns/platforms/libqcocoa.dylib": "636aafe671b9c5b0f90f69cb9265523fcecff4d5057dbd555dbf53e1cb89b980",
@@ -293,7 +293,7 @@ def main():
     stage = sub.add_parser("stage", help="Create a new ignored build-stage app; never install or launch it")
     stage.add_argument("--base-app", type=Path, required=True, help="Verified installed app with repaired Qt runtime")
     stage.add_argument("--built-executable", type=Path, required=True)
-    stage.add_argument("--source-scripts", type=Path, required=True, help="Scripts root containing mcp/edgar/base.py and council_handoff.py")
+    stage.add_argument("--source-scripts", type=Path, required=True, help="Scripts root containing fincept_mcp/edgar/base.py and council_handoff.py")
     stage.add_argument("--stage-root", type=Path, required=True, help="Fresh subfolder of this worktree's ignored fincept-qt/build")
     args = parser.parse_args()
     try:

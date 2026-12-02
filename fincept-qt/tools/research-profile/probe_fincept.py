@@ -24,7 +24,7 @@ import urllib.request
 
 BASE = Path(__file__).resolve().parent
 QT_ROOT = BASE.parents[1]
-BRIDGE = QT_ROOT / "scripts/mcp/fincept_research_mcp.py"
+BRIDGE = QT_ROOT / "scripts/fincept_mcp/fincept_research_mcp.py"
 EXPECTED_SERVERS = ["research_brightdata", "research_exa", "research_fincept", "research_ydc"]
 MARKER = "SYNTHETIC_FINCEPT_MSFT_731_25"
 FIXTURE_QUOTE = {"symbol": "MSFT", "price": 731.25, "currency": "USD",

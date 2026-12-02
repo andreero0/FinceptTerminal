@@ -74,11 +74,12 @@ QJsonObject LlmService::build_openai_request(const QString& user_message,
             mcp::McpService::instance().format_tools_for_openai(detail::apply_request_policy(tool_filter_));
         if (!tools.isEmpty())
             req["tools"] = tools;
-        LOG_INFO(kLlmBuildersTag, QString("OpenAI request: stream=%1 provider=%2 tools=%3 (count=%4)")
-                                      .arg(stream ? "true" : "false", provider_, tools.isEmpty() ? "none" : "attached")
-                                      .arg(tools.size()));
+        LOG_DEBUG(kLlmBuildersTag, QString("OpenAI request: stream=%1 provider=%2 tools=%3 (count=%4)")
+                                       .arg(stream ? "true" : "false", provider_, tools.isEmpty() ? "none" : "attached")
+                                       .arg(tools.size()));
     } else {
-        LOG_WARN(kLlmBuildersTag, QString("OpenAI request: stream=%1 provider=%2 NO TOOLS — "
+        // Per request, and expected (tools switched off, summary turns, models without tools).
+        LOG_DEBUG(kLlmBuildersTag, QString("OpenAI request: stream=%1 provider=%2 NO TOOLS — "
                                           "with_tools=%3 tools_effectively_on=%4 ds_reasoner=%5 groq_no_tools=%6")
                                       .arg(stream ? "true" : "false", provider_)
                                       .arg(with_tools ? "true" : "false")
@@ -114,16 +115,11 @@ QJsonObject LlmService::build_anthropic_request(const QString& user_message,
     return req;
 }
 
-QJsonArray LlmService::build_anthropic_tools(const QSet<QString>& activated) {
+QJsonArray LlmService::build_anthropic_tools() {
     if (!detail::effective_tools_enabled(tools_enabled_))
         return {};
-    // Same selection as the OpenAI path (Tier-0 + whatever the model has
-    // discovered this turn). This used to call get_all_tools(), which bypasses
-    // Tool RAG entirely and hands back an arbitrary 50-tool slice of a ~900
-    // tool catalogue — so `tool_list` was frequently not even declared and the
-    // model had no way to reach the rest.
-    return mcp::McpService::instance().format_tools_for_anthropic(detail::apply_request_policy(tool_filter_),
-                                                                  activated);
+    // Same selection as the OpenAI and Gemini paths (McpService shares it).
+    return mcp::McpService::instance().format_tools_for_anthropic(detail::apply_request_policy(tool_filter_));
 }
 
 QJsonObject LlmService::build_gemini_request(const QString& user_message,
@@ -155,7 +151,7 @@ QJsonObject LlmService::build_gemini_request(const QString& user_message,
     return req;
 }
 
-QJsonArray LlmService::build_gemini_tools(const QSet<QString>& activated) {
+QJsonArray LlmService::build_gemini_tools() {
     if (!detail::effective_tools_enabled(tools_enabled_))
         return {};
     // Gemini needs more than a reshuffle of the OpenAI payload: its
@@ -164,7 +160,7 @@ QJsonArray LlmService::build_gemini_tools(const QSet<QString>& activated) {
     // {"type":"object","properties":{}} — fails the ENTIRE request rather than
     // the offending declaration. format_tools_for_gemini does that
     // translation; see mcp/GeminiSchema.h.
-    return mcp::McpService::instance().format_tools_for_gemini(detail::apply_request_policy(tool_filter_), activated);
+    return mcp::McpService::instance().format_tools_for_gemini(detail::apply_request_policy(tool_filter_));
 }
 
 // (Fincept has no request builder here: its chat goes through

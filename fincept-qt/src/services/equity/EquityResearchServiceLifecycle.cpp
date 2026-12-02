@@ -52,11 +52,6 @@ EquityResearchService& EquityResearchService::instance() {
     return inst;
 }
 
-EquityResearchService::EquityResearchService(QObject* parent) : QObject(parent) {
-    search_debounce_ = new QTimer(this);
-    search_debounce_->setSingleShot(true);
-    search_debounce_->setInterval(kDebounceMs);
-    connect(search_debounce_, &QTimer::timeout, this, [this]() { search_symbols(pending_query_); });
-}
+EquityResearchService::EquityResearchService(QObject* parent) : QObject(parent) {}
 
 } // namespace fincept::services::equity

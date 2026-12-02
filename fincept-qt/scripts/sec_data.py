@@ -41,7 +41,7 @@ class SECDataWrapper:
 
         # SEC requires specific headers to avoid blocking
         self.session.headers.update({
-            'User-Agent': 'Fincept Terminal - financial analysis tool (contact@fincept.com)',
+            'User-Agent': 'Fincept Terminal - financial analysis tool (support@fincept.in)',
             'Accept-Encoding': 'gzip, deflate',
             'Accept': 'application/json'
         })
@@ -526,30 +526,27 @@ class SECDataWrapper:
             if not filings_result.get("success"):
                 return filings_result
 
-            # Process Form 4 filings to extract insider trading data
+            # Form 4 filing index. The transaction details (insider, code, shares, price) live in
+            # each filing's XML and are not parsed here; these rows used to carry invented values
+            # instead ("Extracted from filing", transaction type "P" = purchase, 0 shares at 0).
             filings_data = filings_result["data"]
-            insider_trades = []
+            insider_filings = []
 
             for filing in filings_data:
-                # This would parse Form 4 content to extract insider trading details
-                # For now, return basic filing info
-                insider_trade = {
+                insider_filings.append({
                     "filing_date": filing.get("filingDate"),
+                    "report_date": filing.get("reportDate"),
                     "accession_number": filing.get("accessionNumber"),
-                    "company_name": "Extracted from filing",
-                    "insider_name": "Extracted from filing",
-                    "transaction_type": "P",
-                    "securities_transacted": 0,
-                    "price": 0,
-                    "amount": 0,
-                    "ownership_type": "Direct",
-                    "note": "Form 4 parsing would be implemented here"
-                }
-                insider_trades.append(insider_trade)
+                    "form": filing.get("form"),
+                    "document_url": filing.get("filing_url"),
+                    "filing_detail_url": filing.get("filing_detail_url")
+                })
 
             return {
                 "success": True,
-                "data": insider_trades,
+                "data": insider_filings,
+                "note": "Form 4 filing index only: transaction details (insider, code, shares, price) "
+                        "are not parsed - open document_url for them.",
                 "parameters": {
                     "symbol": symbol,
                     "cik": str(cik) if cik else None,
@@ -567,57 +564,17 @@ class SECDataWrapper:
     def get_institutional_ownership(self, symbol: Optional[str] = None, cik: Optional[Union[str, int]] = None,
                                   start_date: Optional[str] = None, end_date: Optional[str] = None,
                                   limit: Optional[int] = 50) -> Dict[str, Any]:
-        """Get institutional ownership data (Form 13F filings)"""
-        try:
-            if not symbol and not cik:
-                return {"error": SECError("institutional_ownership", "Either symbol or CIK must be provided").to_dict()}
+        """Institutional ownership — not implemented.
 
-            # Use Form 13F-HR filings for institutional ownership
-            filings_result = self.get_company_filings(
-                symbol=symbol,
-                cik=cik,
-                form_type="13F-HR",
-                start_date=start_date,
-                end_date=end_date,
-                limit=limit
-            )
-
-            if not filings_result.get("success"):
-                return filings_result
-
-            # Process Form 13F filings to extract institutional ownership data
-            filings_data = filings_result["data"]
-            institutional_holdings = []
-
-            for filing in filings_data:
-                # This would parse Form 13F content to extract institutional holdings
-                # For now, return basic filing info
-                holding = {
-                    "filing_date": filing.get("filingDate", ""),
-                    "accession_number": filing.get("accessionNumber", ""),
-                    "institution_name": "Extracted from filing",
-                    "cusip": "Extracted from filing",
-                    "security_name": "Extracted from filing",
-                    "shares": 0,
-                    "market_value": 0,
-                    "note": "Form 13F parsing would be implemented here"
-                }
-                institutional_holdings.append(holding)
-
-            return {
-                "success": True,
-                "data": institutional_holdings,
-                "parameters": {
-                    "symbol": symbol,
-                    "cik": str(cik) if cik else None,
-                    "start_date": start_date,
-                    "end_date": end_date,
-                    "limit": limit
-                }
-            }
-
-        except Exception as e:
-            return {"error": SECError("institutional_ownership", str(e)).to_dict()}
+        A company's institutional ownership is the sum of every institution's 13F-HR holdings
+        of it; 13F-HR filings are filed by the institutions, not by the company. This used to
+        list the company's own 13F-HR filings (normally none) as holdings with invented values
+        ("Extracted from filing", 0 shares, market value 0).
+        """
+        return {"error": SECError(
+            "institutional_ownership",
+            "Not implemented: institutional ownership needs every institution's 13F-HR holdings "
+            "aggregated, which this connector does not do").to_dict()}
 
     # COMPANY SEARCH ENDPOINTS
 

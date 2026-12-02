@@ -7,9 +7,13 @@
 #include "python/PythonRunner.h"
 #include "storage/cache/CacheManager.h"
 
+#include <QFutureWatcher>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QPointer>
+#include <QtConcurrent/QtConcurrentRun>
+
+#include <algorithm>
 
 namespace fincept::services::ma {
 
@@ -18,6 +22,32 @@ inline void publish_ma_result(bool hub_registered, const QString& context, const
     if (!hub_registered)
         return;
     fincept::datahub::DataHub::instance().publish(QStringLiteral("ma:") + context, QVariant(obj));
+}
+
+const QString kMaDealTracker = QStringLiteral("Analytics/corporateFinance/deal_database/deal_tracker.py");
+const QString kMaDealParser = QStringLiteral("Analytics/corporateFinance/deal_database/deal_parser.py");
+
+/// The `missing_inputs` keys a failed script named in its reply (empty when it named none).
+QStringList ma_missing_inputs(const QString& output) {
+    const QJsonDocument doc = QJsonDocument::fromJson(output.toUtf8());
+    QStringList keys;
+    for (const QJsonValue& v : doc.object().value(QStringLiteral("missing_inputs")).toArray())
+        if (v.isString())
+            keys << v.toString();
+    return keys;
+}
+
+/// Parse a reply off the GUI thread (the deal list and a scan's filing list grow with the database), then
+/// call `done` on `owner`'s thread. Nothing is called if `owner` is gone.
+void ma_parse_reply_async(QObject* owner, QString text, std::function<void(QJsonObject, bool)> done) {
+    auto* watcher = new QFutureWatcher<QJsonDocument>(owner);
+    QObject::connect(watcher, &QFutureWatcher<QJsonDocument>::finished, owner,
+                     [watcher, done = std::move(done)]() {
+                         const QJsonDocument doc = watcher->result();
+                         watcher->deleteLater();
+                         done(doc.object(), doc.isObject());
+                     });
+    watcher->setFuture(QtConcurrent::run([text = std::move(text)]() { return QJsonDocument::fromJson(text.toUtf8()); }));
 }
 } // namespace
 
@@ -30,56 +60,18 @@ MAAnalyticsService& MAAnalyticsService::instance() {
 MAAnalyticsService::MAAnalyticsService(QObject* parent) : QObject(parent) {}
 
 // ── Python helpers ───────────────────────────────────────────────────────────
-void MAAnalyticsService::run_python(const QString& script, const QStringList& args, const QString& context) {
-    QPointer<MAAnalyticsService> self = this;
-    python::PythonRunner::instance().run(script, args, [self, context](python::PythonResult result) {
-        if (!self)
-            return;
-        if (!result.success) {
-            LOG_ERROR("MAAnalytics", QString("Python call failed [%1]: %2").arg(context, result.error));
-            emit self->error_occurred(context, result.error);
-            return;
-        }
-        auto json_str = python::extract_json(result.output);
-        auto doc = QJsonDocument::fromJson(json_str.toUtf8());
-        if (doc.isNull()) {
-            LOG_ERROR("MAAnalytics", QString("Invalid JSON from [%1]").arg(context));
-            emit self->error_occurred(context, "Invalid JSON response from Python");
-            return;
-        }
-        auto obj = doc.object();
-        LOG_INFO("MAAnalytics", QString("Result ready [%1]").arg(context));
-        emit self->result_ready(context, obj);
-        publish_ma_result(self->hub_registered_, context, obj);
-    });
-}
-
-// Failure text for a script that exited non-zero when PythonRunner's own envelope handling was bypassed
-// (bool_error_flag calls): stderr if any, else the `message` / `error` string of the JSON the script printed.
-static QString ma_svc_failure_text(const python::PythonResult& r) {
-    if (!r.error.trimmed().isEmpty())
-        return r.error;
-    const QJsonDocument doc = QJsonDocument::fromJson(python::extract_json(r.output).toUtf8());
-    if (doc.isObject()) {
-        const QJsonObject o = doc.object();
-        const QString msg = o.value(QStringLiteral("message")).toString();
-        if (!msg.isEmpty())
-            return msg;
-        const QString err = o.value(QStringLiteral("error")).toString();
-        if (!err.isEmpty())
-            return err;
-    }
-    return QStringLiteral("Script failed (exit code %1)").arg(r.exit_code);
-}
-
 void MAAnalyticsService::run_python_json(const QString& script, const QString& command, const QJsonObject& params,
-                                         const QString& context, bool bool_error_flag) {
+                                         const QString& context, bool cacheable) {
     auto params_json = QJsonDocument(params).toJson(QJsonDocument::Compact);
     const QString cache_key = "ma:" + context + "_" + command + ":" + QString::fromUtf8(params_json);
 
-    // create_deal / update_deal write to the deal database: replaying a cached answer for an identical request
-    // would report success without writing anything.
-    const bool cacheable = (context != QLatin1String("create_deal") && context != QLatin1String("update_deal"));
+    // The newest run of a context supersedes every earlier one: the earlier script is stopped and, should its
+    // reply still arrive (it finished before the cancel landed), the reply is dropped below. Replies carry no
+    // request id of their own, so without this a slow earlier run could be drawn as the result of the newer one.
+    const quint64 seq = ++next_request_id_;
+    if (const auto previous = cancel_tokens_.take(context))
+        previous->store(true);
+    context_seq_.insert(context, seq);
 
     const QVariant cached = cacheable ? fincept::CacheManager::instance().get(cache_key) : QVariant();
     if (!cached.isNull()) {
@@ -95,14 +87,39 @@ void MAAnalyticsService::run_python_json(const QString& script, const QString& c
 
     QStringList args = {command, QString::fromUtf8(params_json)};
 
+    // Cancellable (cancel(context)): a default run whose view was left is stopped, not left to finish.
+    auto token = std::make_shared<std::atomic<bool>>(false);
+    cancel_tokens_.insert(context, token);
+    python::PythonRunner::RunOptions opts;
+    opts.cancel_token = token;
+
     QPointer<MAAnalyticsService> self = this;
-    auto on_finished = [self, context, cache_key, cacheable, bool_error_flag](python::PythonResult result) {
+    python::PythonRunner::instance().run_with_options(script, args, opts, [self, context, cache_key, cacheable, token,
+                                                                           seq](python::PythonResult result) {
         if (!self)
             return;
+        if (self->cancel_tokens_.value(context) == token)
+            self->cancel_tokens_.remove(context);
+        if (self->context_seq_.value(context) != seq) {
+            LOG_DEBUG("MAAnalytics", QString("Superseded reply dropped context=%1").arg(context));
+            return; // a newer run of this analysis was started
+        }
+        if (!result.success && result.error == QLatin1String("Cancelled")) {
+            // cancel(context): the screen stopped a default run whose view was left. Not a failure.
+            LOG_DEBUG("MAAnalytics", QString("Cancelled [%1]").arg(context));
+            emit self->error_occurred(context, result.error);
+            return;
+        }
         if (!result.success) {
-            const QString text = bool_error_flag ? ma_svc_failure_text(result) : result.error;
-            LOG_ERROR("MAAnalytics", QString("Python call failed [%1]: %2").arg(context, text));
-            emit self->error_occurred(context, text);
+            // A script that names the inputs it needs is asking for them, not failing.
+            const QStringList missing = ma_missing_inputs(result.output);
+            if (!missing.isEmpty()) {
+                LOG_INFO("MAAnalytics", QString("Inputs required [%1]: %2").arg(context, missing.join(',')));
+                emit self->input_required(context, result.error, missing);
+                return;
+            }
+            LOG_ERROR("MAAnalytics", QString("Python call failed [%1]: %2").arg(context, result.error));
+            emit self->error_occurred(context, result.error);
             return;
         }
         auto json_str = python::extract_json(result.output);
@@ -114,38 +131,26 @@ void MAAnalyticsService::run_python_json(const QString& script, const QString& c
         }
         auto obj = doc.object();
 
-        // `{"error": true, "message": ...}` (options scripts) is a failure, reported through error_occurred().
-        if (bool_error_flag && obj.value(QStringLiteral("error")).toBool(false)) {
-            QString text = obj.value(QStringLiteral("message")).toString();
-            if (text.isEmpty())
-                text = QStringLiteral("The analysis reported a failure");
-            LOG_ERROR("MAAnalytics", QString("Script reported failure [%1]: %2").arg(context, text));
-            emit self->error_occurred(context, text);
-            return;
-        }
-
-        // A payload that says it was not successful is still delivered (status probes such as
-        // fortitudo_check_status use it) but is never cached, or a transient failure would be replayed
-        // for the whole TTL.
+        // A payload that says it was not successful is still delivered (the panel shows it as an error) but is
+        // never cached, or a transient failure would be replayed for the whole TTL. Neither is a "needs data"
+        // empty state: the user is about to add the data it asks for.
         const QJsonValue success = obj.value(QStringLiteral("success"));
         const bool reported_failure = success.isBool() && !success.toBool();
-        if (cacheable && !reported_failure) {
+        if (cacheable && !reported_failure && !obj.contains(QStringLiteral("needs_data"))) {
             fincept::CacheManager::instance().put(
                 cache_key, QVariant(QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact))),
                 kResultTtlSec, "ma_analytics");
         }
-        LOG_INFO("MAAnalytics", QString("Result ready [%1]").arg(context));
+        LOG_DEBUG("MAAnalytics", QString("Result ready [%1]").arg(context));
         emit self->result_ready(context, obj);
         publish_ma_result(self->hub_registered_, context, obj);
-    };
+    });
+}
 
-    if (bool_error_flag) {
-        python::PythonRunner::RunOptions opts;
-        opts.expect_json = false; // see run_python_json() in the header
-        python::PythonRunner::instance().run_with_options(script, args, opts, std::move(on_finished));
-    } else {
-        python::PythonRunner::instance().run(script, args, std::move(on_finished));
-    }
+void MAAnalyticsService::cancel(const QString& context) {
+    const auto token = cancel_tokens_.take(context);
+    if (token)
+        token->store(true);
 }
 
 // ── Valuation ────────────────────────────────────────────────────────────────
@@ -174,23 +179,13 @@ void MAAnalyticsService::calculate_trading_comps(const QJsonObject& params) {
 }
 
 void MAAnalyticsService::calculate_precedent_transactions(const QJsonObject& params) {
+    // Without pasted comparables the script reads the user's verified deals, which change between runs.
+    const bool own_comps = !params.value(QStringLiteral("comparables")).toArray().isEmpty();
     run_python_json("Analytics/corporateFinance/valuation/precedent_transactions.py", "calculate", params,
-                    "precedent_txns");
-}
-
-void MAAnalyticsService::calculate_dcf_sensitivity(const QJsonObject& params) {
-    run_python_json("Analytics/corporateFinance/valuation/dcf_model.py", "sensitivity", params, "dcf_sensitivity");
-}
-
-void MAAnalyticsService::generate_football_field(const QJsonObject& params) {
-    run_python_json("Analytics/corporateFinance/valuation/football_field.py", "generate", params, "football_field");
+                    "precedent_txns", own_comps);
 }
 
 // ── Merger Analysis ──────────────────────────────────────────────────────────
-void MAAnalyticsService::build_merger_model(const QJsonObject& params) {
-    run_python_json("Analytics/corporateFinance/merger_models/merger_model.py", "build", params, "merger_model");
-}
-
 void MAAnalyticsService::calculate_accretion_dilution(const QJsonObject& params) {
     run_python_json("Analytics/corporateFinance/merger_models/merger_model.py", "accretion_dilution", params,
                     "accretion_dilution");
@@ -207,15 +202,6 @@ void MAAnalyticsService::calculate_sources_uses(const QJsonObject& params) {
 void MAAnalyticsService::analyze_contribution(const QJsonObject& params) {
     run_python_json("Analytics/corporateFinance/merger_models/contribution_analysis.py", "analyze", params,
                     "contribution");
-}
-
-void MAAnalyticsService::calculate_revenue_synergies(const QJsonObject& params) {
-    run_python_json("Analytics/corporateFinance/synergies/revenue_synergies.py", "calculate", params,
-                    "revenue_synergies");
-}
-
-void MAAnalyticsService::calculate_cost_synergies(const QJsonObject& params) {
-    run_python_json("Analytics/corporateFinance/synergies/cost_synergies.py", "calculate", params, "cost_synergies");
 }
 
 void MAAnalyticsService::value_synergies_dcf(const QJsonObject& params) {
@@ -246,37 +232,143 @@ void MAAnalyticsService::value_cvr(const QJsonObject& params) {
 }
 
 // ── Deal Database ────────────────────────────────────────────────────────────
-void MAAnalyticsService::scan_filings(int days_back) {
-    run_python("Analytics/corporateFinance/deal_database/deal_tracker.py", {"scan", QString::number(days_back)},
-               "scan_filings");
+quint64 MAAnalyticsService::run_deal_db(const QString& script, const QStringList& args, int timeout_ms,
+                                        std::function<void(quint64, const QJsonObject&)> on_ok) {
+    const quint64 id = ++next_request_id_;
+    python::PythonRunner::RunOptions opts;
+    opts.timeout_ms = timeout_ms;
+    QPointer<MAAnalyticsService> self = this;
+    python::PythonRunner::instance().run_with_options(
+        script, args, opts, [self, id, on_ok = std::move(on_ok)](python::PythonResult result) {
+            if (!self)
+                return;
+            if (!result.success) {
+                LOG_WARN("MAAnalytics", QString("Deal database call %1 failed: %2").arg(id).arg(result.error));
+                emit self->deal_op_failed(id, result.error, ma_missing_inputs(result.output));
+                return;
+            }
+            ma_parse_reply_async(self, result.output, [self, id, on_ok](QJsonObject obj, bool ok) {
+                if (!self)
+                    return;
+                if (!ok) {
+                    emit self->deal_op_failed(id, tr("The deal database answered with something unreadable."), {});
+                    return;
+                }
+                on_ok(id, obj);
+            });
+        });
+    return id;
 }
 
-void MAAnalyticsService::get_all_deals() {
-    run_python("Analytics/corporateFinance/deal_database/deal_tracker.py", {"list"}, "all_deals");
+quint64 MAAnalyticsService::start_deal_scan(int days, int max_filings, const QStringList& forms) {
+    if (scan_request_ != 0)
+        return scan_request_; // one scan at a time: the caller keeps following the running one
+    const quint64 id = ++next_request_id_;
+    scan_request_ = id;
+    scan_cancel_ = std::make_shared<std::atomic<bool>>(false);
+
+    python::PythonRunner::RunOptions opts;
+    opts.timeout_ms = kDealScanTimeoutMs;
+    opts.cancel_token = scan_cancel_;
+    QStringList args = {QStringLiteral("scan"), QString::number(std::clamp(days, 1, 90)),
+                        QString::number(std::clamp(max_filings, 0, 200))};
+    if (!forms.isEmpty())
+        args << forms.join(QLatin1Char(','));
+
+    // Progress lines arrive on the runner's (GUI) thread while the scan runs.
+    auto last_filings = std::make_shared<int>(0);
+    auto throttled = std::make_shared<bool>(false);
+    QPointer<MAAnalyticsService> self = this;
+    auto on_line = [self, id, last_filings, throttled](const QString& line, bool is_stderr) {
+        if (!self || !is_stderr)
+            return;
+        static const QString kPrefix = QStringLiteral("@@PROGRESS ");
+        if (line.startsWith(kPrefix)) {
+            const QJsonObject p = QJsonDocument::fromJson(line.mid(kPrefix.size()).toUtf8()).object();
+            *last_filings = p.value(QStringLiteral("filings")).toInt(*last_filings);
+            emit self->deal_scan_progress(id, p.value(QStringLiteral("message")).toString(),
+                                          p.value(QStringLiteral("done")).toInt(), p.value(QStringLiteral("total")).toInt(),
+                                          *last_filings, p.value(QStringLiteral("deals_created")).toInt());
+        } else if (line.contains(QLatin1String("HTTP 403")) || line.contains(QLatin1String("HTTP 429"))) {
+            *throttled = true;
+        }
+    };
+    LOG_INFO("MAAnalytics", QString("Deal scan %1 started: %2 days, up to %3 filings").arg(id).arg(days).arg(max_filings));
+    python::PythonRunner::instance().run_with_options(
+        kMaDealTracker, args, opts,
+        [self, id, last_filings, throttled](python::PythonResult result) {
+            if (!self)
+                return;
+            self->scan_request_ = 0;
+            self->scan_cancel_.reset();
+            if (!result.success) {
+                const bool cancelled = result.error == QLatin1String("Cancelled");
+                QString message = result.error;
+                if (*throttled)
+                    message = tr("SEC did not answer - try again in a minute.");
+                LOG_INFO("MAAnalytics", QString("Deal scan %1 ended: %2").arg(id).arg(result.error));
+                emit self->deal_scan_failed(id, message, cancelled, *last_filings);
+                return;
+            }
+            ma_parse_reply_async(self, result.output, [self, id, last_filings](QJsonObject obj, bool ok) {
+                if (!self)
+                    return;
+                if (!ok) {
+                    emit self->deal_scan_failed(id, tr("The scan answered with something unreadable."), false,
+                                                *last_filings);
+                    return;
+                }
+                emit self->deal_scan_finished(id, obj.value(QStringLiteral("data")).toObject());
+            });
+        },
+        on_line);
+    return id;
 }
 
-void MAAnalyticsService::search_deals(const QString& query) {
-    run_python("Analytics/corporateFinance/deal_database/deal_tracker.py", {"search", query}, "search_deals");
+void MAAnalyticsService::cancel_deal_scan() {
+    if (scan_cancel_)
+        scan_cancel_->store(true);
 }
 
-void MAAnalyticsService::create_deal(const QJsonObject& params) {
-    run_python_json("Analytics/corporateFinance/deal_database/database_schema.py", "create", params, "create_deal");
+quint64 MAAnalyticsService::load_deals() {
+    return run_deal_db(kMaDealTracker, {QStringLiteral("list")}, kDealDbTimeoutMs,
+                       [this](quint64 id, const QJsonObject& obj) {
+                           emit deals_loaded(id, obj.value(QStringLiteral("data")).toArray());
+                       });
 }
 
-void MAAnalyticsService::update_deal(const QString& deal_id, const QJsonObject& updates) {
-    QJsonObject params = updates;
-    params["deal_id"] = deal_id;
-    run_python_json("Analytics/corporateFinance/deal_database/database_schema.py", "update", params, "update_deal");
+quint64 MAAnalyticsService::load_filings() {
+    return run_deal_db(kMaDealTracker, {QStringLiteral("filings"), QStringLiteral("1000")}, kDealDbTimeoutMs,
+                       [this](quint64 id, const QJsonObject& obj) {
+                           emit filings_loaded(id, obj.value(QStringLiteral("data")).toArray());
+                       });
 }
 
-void MAAnalyticsService::parse_filing(const QString& filing_url, const QString& filing_type) {
-    run_python("Analytics/corporateFinance/deal_database/deal_parser.py", {"parse", filing_url, filing_type},
-               "parse_filing");
+quint64 MAAnalyticsService::save_deal(const QJsonObject& fields) {
+    const QString json = QString::fromUtf8(QJsonDocument(fields).toJson(QJsonDocument::Compact));
+    return run_deal_db(kMaDealTracker, {QStringLiteral("upsert"), json}, kDealDbTimeoutMs,
+                       [this](quint64 id, const QJsonObject& obj) {
+                           emit deal_saved(id, obj.value(QStringLiteral("data")).toObject());
+                       });
 }
 
-void MAAnalyticsService::estimate_integration_costs(const QJsonObject& params) {
-    run_python_json("Analytics/corporateFinance/synergies/integration_costs.py", "estimate", params,
-                    "integration_costs");
+quint64 MAAnalyticsService::set_deal_verified(const QString& deal_id, bool verified) {
+    return run_deal_db(kMaDealTracker,
+                       {QStringLiteral("verify"), deal_id, verified ? QStringLiteral("1") : QStringLiteral("0")},
+                       kDealDbTimeoutMs, [this](quint64 id, const QJsonObject& obj) {
+                           emit deal_saved(id, obj.value(QStringLiteral("data")).toObject());
+                       });
+}
+
+quint64 MAAnalyticsService::delete_deal(const QString& deal_id) {
+    return run_deal_db(kMaDealTracker, {QStringLiteral("delete"), deal_id}, kDealDbTimeoutMs,
+                       [this, deal_id](quint64 id, const QJsonObject&) { emit deal_removed(id, deal_id); });
+}
+
+quint64 MAAnalyticsService::extract_deal(const QString& accession, const QString& form) {
+    // One filing: one complete-submission download from SEC (rate-limited) plus local work.
+    return run_deal_db(kMaDealParser, {QStringLiteral("parse"), accession, form}, 2 * 60 * 1000,
+                       [this](quint64 id, const QJsonObject& obj) { emit deal_extracted(id, obj); });
 }
 
 // ── Startup Valuation ────────────────────────────────────────────────────────
@@ -346,444 +438,9 @@ void MAAnalyticsService::run_monte_carlo(const QJsonObject& params) {
 }
 
 void MAAnalyticsService::run_regression(const QJsonObject& params) {
+    const bool own_comps = !params.value(QStringLiteral("comp_data")).toArray().isEmpty();
     run_python_json("Analytics/corporateFinance/advanced_analytics/regression_analysis.py", "run", params,
-                    "regression");
-}
-
-// Financial Statement Analysis
-void MAAnalyticsService::analyze_income_statement(const QJsonObject& params) {
-    run_python_json("Analytics/financial_analysis_cli.py", "analyze_income", params, "income_analysis");
-}
-
-void MAAnalyticsService::analyze_balance_sheet(const QJsonObject& params) {
-    run_python_json("Analytics/financial_analysis_cli.py", "analyze_balance", params, "balance_analysis");
-}
-
-void MAAnalyticsService::analyze_cashflow_statement(const QJsonObject& params) {
-    run_python_json("Analytics/financial_analysis_cli.py", "analyze_cashflow", params, "cashflow_analysis");
-}
-
-void MAAnalyticsService::analyze_comprehensive_financials(const QJsonObject& params) {
-    run_python_json("Analytics/financial_analysis_cli.py", "analyze_comprehensive", params, "financial_analysis");
-}
-
-void MAAnalyticsService::get_financial_key_metrics(const QJsonObject& params) {
-    run_python_json("Analytics/financial_analysis_cli.py", "get_key_metrics", params, "financial_key_metrics");
-}
-
-// QuantStats Analytics
-void MAAnalyticsService::quantstats_stats(const QJsonObject& params) {
-    run_python_json("Analytics/quantstats_analytics.py", "stats", params, "quantstats_stats");
-}
-
-void MAAnalyticsService::quantstats_returns(const QJsonObject& params) {
-    run_python_json("Analytics/quantstats_analytics.py", "returns", params, "quantstats_returns");
-}
-
-void MAAnalyticsService::quantstats_drawdown(const QJsonObject& params) {
-    run_python_json("Analytics/quantstats_analytics.py", "drawdown", params, "quantstats_drawdown");
-}
-
-void MAAnalyticsService::quantstats_rolling(const QJsonObject& params) {
-    run_python_json("Analytics/quantstats_analytics.py", "rolling", params, "quantstats_rolling");
-}
-
-void MAAnalyticsService::quantstats_full_report(const QJsonObject& params) {
-    run_python_json("Analytics/quantstats_analytics.py", "full_report", params, "quantstats_full_report");
-}
-
-// Statsmodels Analytics
-void MAAnalyticsService::fit_arima(const QJsonObject& params) {
-    run_python_json("Analytics/statsmodels_cli.py", "arima", params, "arima");
-}
-
-void MAAnalyticsService::forecast_arima(const QJsonObject& params) {
-    run_python_json("Analytics/statsmodels_cli.py", "arima_forecast", params, "arima_forecast");
-}
-
-void MAAnalyticsService::fit_ols(const QJsonObject& params) {
-    run_python_json("Analytics/statsmodels_cli.py", "ols", params, "ols");
-}
-
-void MAAnalyticsService::descriptive_statistics(const QJsonObject& params) {
-    run_python_json("Analytics/statsmodels_cli.py", "descriptive", params, "descriptive_statistics");
-}
-
-// FFN Analytics
-void MAAnalyticsService::calculate_ffn_performance(const QJsonObject& params) {
-    run_python_json("Analytics/ffn_wrapper/ffn_service.py", "calculate_performance", params, "ffn_performance");
-}
-
-void MAAnalyticsService::calculate_ffn_drawdowns(const QJsonObject& params) {
-    run_python_json("Analytics/ffn_wrapper/ffn_service.py", "calculate_drawdowns", params, "ffn_drawdowns");
-}
-
-void MAAnalyticsService::calculate_ffn_rolling_metrics(const QJsonObject& params) {
-    run_python_json("Analytics/ffn_wrapper/ffn_service.py", "calculate_rolling_metrics", params, "ffn_rolling_metrics");
-}
-
-void MAAnalyticsService::calculate_ffn_risk_metrics(const QJsonObject& params) {
-    run_python_json("Analytics/ffn_wrapper/ffn_service.py", "risk_metrics", params, "ffn_risk_metrics");
-}
-
-void MAAnalyticsService::optimize_ffn_portfolio(const QJsonObject& params) {
-    run_python_json("Analytics/ffn_wrapper/ffn_service.py", "portfolio_optimization", params, "ffn_portfolio");
-}
-
-void MAAnalyticsService::run_ffn_full_analysis(const QJsonObject& params) {
-    run_python_json("Analytics/ffn_wrapper/ffn_service.py", "full_analysis", params, "ffn_full_analysis");
-}
-
-void MAAnalyticsService::perform_pca(const QJsonObject& params) {
-    run_python_json("Analytics/statsmodels_cli.py", "pca", params, "pca");
-}
-
-// Functime Analytics
-void MAAnalyticsService::functime_forecast(const QJsonObject& params) {
-    run_python_json("Analytics/functime_wrapper/functime_service.py", "forecast", params, "functime_forecast");
-}
-
-void MAAnalyticsService::functime_anomaly_detection(const QJsonObject& params) {
-    run_python_json("Analytics/functime_wrapper/functime_service.py", "anomaly_detection", params,
-                    "functime_anomaly_detection");
-}
-
-void MAAnalyticsService::functime_seasonality(const QJsonObject& params) {
-    run_python_json("Analytics/functime_wrapper/functime_service.py", "seasonality", params, "functime_seasonality");
-}
-
-void MAAnalyticsService::functime_metrics(const QJsonObject& params) {
-    run_python_json("Analytics/functime_wrapper/functime_service.py", "metrics", params, "functime_metrics");
-}
-
-void MAAnalyticsService::functime_confidence_intervals(const QJsonObject& params) {
-    run_python_json("Analytics/functime_wrapper/functime_service.py", "confidence_intervals", params,
-                    "functime_confidence_intervals");
-}
-
-void MAAnalyticsService::functime_stationarity(const QJsonObject& params) {
-    run_python_json("Analytics/functime_wrapper/functime_service.py", "stationarity", params, "functime_stationarity");
-}
-
-// PyPortfolioOpt Analytics
-void MAAnalyticsService::optimize_portfolio(const QJsonObject& params) {
-    run_python_json("Analytics/pyportfolioopt_wrapper/pyportfolioopt_service.py", "optimize", params,
-                    "portfolio_optimize");
-}
-
-void MAAnalyticsService::generate_efficient_frontier(const QJsonObject& params) {
-    run_python_json("Analytics/pyportfolioopt_wrapper/pyportfolioopt_service.py", "efficient_frontier", params,
-                    "efficient_frontier");
-}
-
-void MAAnalyticsService::calculate_discrete_allocation(const QJsonObject& params) {
-    run_python_json("Analytics/pyportfolioopt_wrapper/pyportfolioopt_service.py", "discrete_allocation", params,
-                    "discrete_allocation");
-}
-
-void MAAnalyticsService::run_portfolio_backtest(const QJsonObject& params) {
-    run_python_json("Analytics/pyportfolioopt_wrapper/pyportfolioopt_service.py", "backtest", params,
-                    "portfolio_backtest");
-}
-
-void MAAnalyticsService::calculate_risk_decomposition(const QJsonObject& params) {
-    run_python_json("Analytics/pyportfolioopt_wrapper/pyportfolioopt_service.py", "risk_decomposition", params,
-                    "risk_decomposition");
-}
-
-void MAAnalyticsService::optimize_black_litterman(const QJsonObject& params) {
-    run_python_json("Analytics/pyportfolioopt_wrapper/pyportfolioopt_service.py", "black_litterman", params,
-                    "black_litterman");
-}
-
-void MAAnalyticsService::optimize_hrp(const QJsonObject& params) {
-    run_python_json("Analytics/pyportfolioopt_wrapper/pyportfolioopt_service.py", "hrp", params, "hrp_optimization");
-}
-
-void MAAnalyticsService::generate_portfolio_report(const QJsonObject& params) {
-    run_python_json("Analytics/pyportfolioopt_wrapper/pyportfolioopt_service.py", "generate_report", params,
-                    "portfolio_report");
-}
-
-// GS Quant Analytics
-void MAAnalyticsService::calculate_risk_metrics(const QJsonObject& params) {
-    run_python_json("Analytics/gs_quant_wrapper/gs_quant_service.py", "risk_metrics", params, "gs_risk_metrics");
-}
-
-void MAAnalyticsService::analyze_portfolio(const QJsonObject& params) {
-    run_python_json("Analytics/gs_quant_wrapper/gs_quant_service.py", "portfolio_analytics", params, "gs_portfolio");
-}
-
-void MAAnalyticsService::calculate_greeks(const QJsonObject& params) {
-    run_python_json("Analytics/gs_quant_wrapper/gs_quant_service.py", "greeks", params, "gs_greeks");
-}
-
-void MAAnalyticsService::perform_var_analysis(const QJsonObject& params) {
-    run_python_json("Analytics/gs_quant_wrapper/gs_quant_service.py", "var_analysis", params, "gs_var");
-}
-
-void MAAnalyticsService::perform_stress_test(const QJsonObject& params) {
-    run_python_json("Analytics/gs_quant_wrapper/gs_quant_service.py", "stress_test", params, "gs_stress_test");
-}
-
-void MAAnalyticsService::run_gs_backtest(const QJsonObject& params) {
-    run_python_json("Analytics/gs_quant_wrapper/gs_quant_service.py", "backtest", params, "gs_backtest");
-}
-
-void MAAnalyticsService::calculate_statistics(const QJsonObject& params) {
-    run_python_json("Analytics/gs_quant_wrapper/gs_quant_service.py", "statistics", params, "gs_statistics");
-}
-
-// Fortitudo Tech Analytics
-void MAAnalyticsService::fortitudo_check_status(const QJsonObject& params) {
-    run_python_json("Analytics/fortitudo_tech_wrapper/fortitudo_service.py", "check_status", params,
-                    "fortitudo_check_status");
-}
-
-void MAAnalyticsService::fortitudo_portfolio_metrics(const QJsonObject& params) {
-    run_python_json("Analytics/fortitudo_tech_wrapper/fortitudo_service.py", "portfolio_metrics", params,
-                    "fortitudo_portfolio_metrics");
-}
-
-void MAAnalyticsService::fortitudo_covariance_matrix(const QJsonObject& params) {
-    run_python_json("Analytics/fortitudo_tech_wrapper/fortitudo_service.py", "covariance_matrix", params,
-                    "fortitudo_covariance_matrix");
-}
-
-void MAAnalyticsService::fortitudo_mean_variance_optimize(const QJsonObject& params) {
-    run_python_json("Analytics/fortitudo_tech_wrapper/fortitudo_service.py", "mean_variance_optimize", params,
-                    "fortitudo_mean_variance_optimize");
-}
-
-void MAAnalyticsService::fortitudo_mean_cvar_optimize(const QJsonObject& params) {
-    run_python_json("Analytics/fortitudo_tech_wrapper/fortitudo_service.py", "mean_cvar_optimize", params,
-                    "fortitudo_mean_cvar_optimize");
-}
-
-void MAAnalyticsService::fortitudo_efficient_frontier(const QJsonObject& params) {
-    run_python_json("Analytics/fortitudo_tech_wrapper/fortitudo_service.py", "efficient_frontier", params,
-                    "fortitudo_efficient_frontier");
-}
-
-void MAAnalyticsService::fortitudo_exp_decay_probabilities(const QJsonObject& params) {
-    run_python_json("Analytics/fortitudo_tech_wrapper/fortitudo_service.py", "exp_decay_probabilities", params,
-                    "fortitudo_exp_decay_probabilities");
-}
-
-// PyPME Analytics
-void MAAnalyticsService::calculate_pme(const QJsonObject& params) {
-    run_python_json("Analytics/pypme_wrapper/pypme_service.py", "pme", params, "pme");
-}
-
-void MAAnalyticsService::calculate_verbose_pme(const QJsonObject& params) {
-    run_python_json("Analytics/pypme_wrapper/pypme_service.py", "verbose_pme", params, "verbose_pme");
-}
-
-void MAAnalyticsService::calculate_xpme(const QJsonObject& params) {
-    run_python_json("Analytics/pypme_wrapper/pypme_service.py", "xpme", params, "xpme");
-}
-
-void MAAnalyticsService::calculate_verbose_xpme(const QJsonObject& params) {
-    run_python_json("Analytics/pypme_wrapper/pypme_service.py", "verbose_xpme", params, "verbose_xpme");
-}
-
-void MAAnalyticsService::calculate_tessa_xpme(const QJsonObject& params) {
-    run_python_json("Analytics/pypme_wrapper/pypme_service.py", "tessa_xpme", params, "tessa_xpme");
-}
-
-void MAAnalyticsService::calculate_tessa_verbose_xpme(const QJsonObject& params) {
-    run_python_json("Analytics/pypme_wrapper/pypme_service.py", "tessa_verbose_xpme", params, "tessa_verbose_xpme");
-}
-
-// PyVollib Analytics
-void MAAnalyticsService::calculate_black_price(const QJsonObject& params) {
-    run_python_json("Analytics/py_vollib_wrapper/vollib_service.py", "black_price", params, "black_price");
-}
-
-void MAAnalyticsService::calculate_black_greeks(const QJsonObject& params) {
-    run_python_json("Analytics/py_vollib_wrapper/vollib_service.py", "black_greeks", params, "black_greeks");
-}
-
-void MAAnalyticsService::calculate_black_iv(const QJsonObject& params) {
-    run_python_json("Analytics/py_vollib_wrapper/vollib_service.py", "black_iv", params, "black_iv");
-}
-
-void MAAnalyticsService::calculate_bs_price(const QJsonObject& params) {
-    run_python_json("Analytics/py_vollib_wrapper/vollib_service.py", "bs_price", params, "bs_price");
-}
-
-void MAAnalyticsService::calculate_bs_greeks(const QJsonObject& params) {
-    run_python_json("Analytics/py_vollib_wrapper/vollib_service.py", "bs_greeks", params, "bs_greeks");
-}
-
-void MAAnalyticsService::calculate_bs_iv(const QJsonObject& params) {
-    run_python_json("Analytics/py_vollib_wrapper/vollib_service.py", "bs_iv", params, "bs_iv");
-}
-
-void MAAnalyticsService::calculate_bsm_price(const QJsonObject& params) {
-    run_python_json("Analytics/py_vollib_wrapper/vollib_service.py", "bsm_price", params, "bsm_price");
-}
-
-void MAAnalyticsService::calculate_bsm_greeks(const QJsonObject& params) {
-    run_python_json("Analytics/py_vollib_wrapper/vollib_service.py", "bsm_greeks", params, "bsm_greeks");
-}
-
-void MAAnalyticsService::calculate_bsm_iv(const QJsonObject& params) {
-    run_python_json("Analytics/py_vollib_wrapper/vollib_service.py", "bsm_iv", params, "bsm_iv");
-}
-
-// GluonTS Analytics
-void MAAnalyticsService::gluonts_check_status(const QJsonObject& params) {
-    run_python_json("Analytics/gluonts_wrapper/gluonts_service.py", "check_status", params, "gluonts_check_status");
-}
-
-void MAAnalyticsService::gluonts_probabilistic_forecast(const QJsonObject& params) {
-    run_python_json("Analytics/gluonts_wrapper/gluonts_service.py", "probabilistic_forecast", params,
-                    "gluonts_probabilistic_forecast");
-}
-
-void MAAnalyticsService::gluonts_quantile_forecast(const QJsonObject& params) {
-    run_python_json("Analytics/gluonts_wrapper/gluonts_service.py", "quantile_forecast", params,
-                    "gluonts_quantile_forecast");
-}
-
-void MAAnalyticsService::gluonts_distribution_fit(const QJsonObject& params) {
-    run_python_json("Analytics/gluonts_wrapper/gluonts_service.py", "distribution_fit", params,
-                    "gluonts_distribution_fit");
-}
-
-void MAAnalyticsService::gluonts_evaluate_forecast(const QJsonObject& params) {
-    run_python_json("Analytics/gluonts_wrapper/gluonts_service.py", "evaluate_forecast", params,
-                    "gluonts_evaluate_forecast");
-}
-
-void MAAnalyticsService::gluonts_seasonal_naive(const QJsonObject& params) {
-    run_python_json("Analytics/gluonts_wrapper/gluonts_service.py", "seasonal_naive", params, "gluonts_seasonal_naive");
-}
-
-void MAAnalyticsService::run_fixed_income_command(const QString& command, const QJsonObject& params) {
-    run_python_json("Analytics/fixedIncome/cli.py", command, params, "fixed_income_" + command);
-}
-
-// skfolio Analytics — script dispatches on the operation name (args[0]); the
-// result context is skfolio_-prefixed so it never collides with the same-named
-// commands in PyPortfolioOpt / GS Quant / Fortitudo backends.
-static const char* kSkfolioScript = "Analytics/python_skfolio_lib/skfolio_service.py";
-
-void MAAnalyticsService::skfolio_optimize(const QJsonObject& params) {
-    run_python_json(kSkfolioScript, "optimize", params, "skfolio_optimize");
-}
-
-void MAAnalyticsService::skfolio_efficient_frontier(const QJsonObject& params) {
-    run_python_json(kSkfolioScript, "efficient_frontier", params, "skfolio_efficient_frontier");
-}
-
-void MAAnalyticsService::skfolio_risk_metrics(const QJsonObject& params) {
-    run_python_json(kSkfolioScript, "risk_metrics", params, "skfolio_risk_metrics");
-}
-
-void MAAnalyticsService::skfolio_stress_test(const QJsonObject& params) {
-    run_python_json(kSkfolioScript, "stress_test", params, "skfolio_stress_test");
-}
-
-void MAAnalyticsService::skfolio_backtest(const QJsonObject& params) {
-    run_python_json(kSkfolioScript, "backtest", params, "skfolio_backtest");
-}
-
-void MAAnalyticsService::skfolio_compare_strategies(const QJsonObject& params) {
-    run_python_json(kSkfolioScript, "compare_strategies", params, "skfolio_compare_strategies");
-}
-
-void MAAnalyticsService::skfolio_risk_attribution(const QJsonObject& params) {
-    run_python_json(kSkfolioScript, "risk_attribution", params, "skfolio_risk_attribution");
-}
-
-void MAAnalyticsService::skfolio_hyperparameter_tune(const QJsonObject& params) {
-    run_python_json(kSkfolioScript, "hyperparameter_tune", params, "skfolio_hyperparameter_tune");
-}
-
-void MAAnalyticsService::skfolio_measures(const QJsonObject& params) {
-    run_python_json(kSkfolioScript, "measures", params, "skfolio_measures");
-}
-
-void MAAnalyticsService::skfolio_validate_model(const QJsonObject& params) {
-    run_python_json(kSkfolioScript, "validate_model", params, "skfolio_validate_model");
-}
-
-void MAAnalyticsService::skfolio_scenario_analysis(const QJsonObject& params) {
-    run_python_json(kSkfolioScript, "scenario_analysis", params, "skfolio_scenario_analysis");
-}
-
-void MAAnalyticsService::skfolio_generate_report(const QJsonObject& params) {
-    run_python_json(kSkfolioScript, "generate_report", params, "skfolio_generate_report");
-}
-
-// Options Analytics — each script takes (command, JSON params) and returns JSON.
-// Distinct contexts so results route unambiguously.
-void MAAnalyticsService::options_gamma_exposure(const QJsonObject& params) {
-    run_python_json("Analytics/options/gex_calculator.py", "compute", params, "options_gex",
-                    /*bool_error_flag=*/true);
-}
-
-void MAAnalyticsService::options_iv_smile(const QJsonObject& params) {
-    run_python_json("Analytics/options/iv_smile.py", "compute", params, "options_iv_smile",
-                    /*bool_error_flag=*/true);
-}
-
-void MAAnalyticsService::options_iv_surface(const QJsonObject& params) {
-    run_python_json("Analytics/options/iv_surface.py", "compute", params, "options_iv_surface",
-                    /*bool_error_flag=*/true);
-}
-
-void MAAnalyticsService::options_open_interest(const QJsonObject& params) {
-    run_python_json("Analytics/options/oi_tracker.py", "compute", params, "options_oi",
-                    /*bool_error_flag=*/true);
-}
-
-void MAAnalyticsService::options_straddle_sim(const QJsonObject& params) {
-    run_python_json("Analytics/options/straddle_simulator.py", "simulate", params, "options_straddle",
-                    /*bool_error_flag=*/true);
-}
-
-void MAAnalyticsService::options_strategy_payoff(const QJsonObject& params) {
-    run_python_json("Analytics/options/strategy_chart.py", "compute", params, "options_strategy_payoff",
-                    /*bool_error_flag=*/true);
-}
-
-// Corporate-Finance Valuation Summary — command + JSON target-metrics → JSON.
-static const char* kValuationSummaryScript = "Analytics/corporateFinance/valuation/valuation_summary.py";
-
-void MAAnalyticsService::valuation_comprehensive(const QJsonObject& params) {
-    run_python_json(kValuationSummaryScript, "comprehensive", params, "valuation_comprehensive");
-}
-
-void MAAnalyticsService::valuation_executive_summary(const QJsonObject& params) {
-    run_python_json(kValuationSummaryScript, "executive_summary", params, "valuation_executive_summary");
-}
-
-void MAAnalyticsService::valuation_football_field(const QJsonObject& params) {
-    run_python_json(kValuationSummaryScript, "football_field", params, "valuation_football_field");
-}
-
-// Portfolio Management (CFA suite) — generic per-script dispatchers. Contexts are
-// "<prefix>_<command>" so results route unambiguously (command names repeat).
-void MAAnalyticsService::run_active_management(const QString& command, const QJsonObject& params) {
-    run_python_json("Analytics/portfolioManagement/active_management.py", command, params, "am_" + command);
-}
-void MAAnalyticsService::run_economics_markets(const QString& command, const QJsonObject& params) {
-    run_python_json("Analytics/portfolioManagement/economics_markets.py", command, params, "em_" + command);
-}
-void MAAnalyticsService::run_portfolio_management(const QString& command, const QJsonObject& params) {
-    run_python_json("Analytics/portfolioManagement/portfolio_management.py", command, params, "pmg_" + command);
-}
-void MAAnalyticsService::run_portfolio_planning(const QString& command, const QJsonObject& params) {
-    run_python_json("Analytics/portfolioManagement/portfolio_planning.py", command, params, "ppl_" + command);
-}
-void MAAnalyticsService::run_risk_management(const QString& command, const QJsonObject& params) {
-    run_python_json("Analytics/portfolioManagement/risk_management.py", command, params, "rmg_" + command);
-}
-void MAAnalyticsService::run_portfolio_analytics(const QString& command, const QJsonObject& params) {
-    run_python_json("Analytics/portfolioManagement/portfolio_analytics.py", command, params, "pan_" + command);
+                    "regression", own_comps);
 }
 
 // ── Deal Comparison ──────────────────────────────────────────────────────────
@@ -810,72 +467,6 @@ void MAAnalyticsService::analyze_industry_deals(const QJsonObject& params) {
     run_python_json("Analytics/corporateFinance/deal_comparison/deal_comparator.py", "industry", params,
                     "industry_deals");
 }
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// Technical Analysis / Economics / Deal Scanner  (multi-arg CLIs via Qt bridge shim)
-// ═══════════════════════════════════════════════════════════════════════════════
-
-void MAAnalyticsService::business_cycle(const QJsonObject& params) {
-    run_python_json("Analytics/economics/business_cycle.py", "get_indicators", params, "business_cycle");
-}
-void MAAnalyticsService::equity_risk_premium(const QJsonObject& params) {
-    run_python_json("Analytics/economics/equity_risk_premium.py", "estimate_erp", params, "equity_risk_premium");
-}
-void MAAnalyticsService::momentum_indicator(const QString& indicator_type, const QJsonObject& params) {
-    // indicator_type rides the command slot; the script's shim moves "symbol" out of
-    // the JSON and re-lays the native (symbol, indicator_type, params) argv.
-    run_python_json("Analytics/technical_analysis/momentum_indicators.py", indicator_type, params,
-                    "momentum_" + indicator_type);
-}
-void MAAnalyticsService::run_deal_scanner(const QString& command, const QJsonObject& params) {
-    run_python_json("Analytics/corporateFinance/deal_database/deal_scanner.py", command, params, "deal_" + command);
-}
-void MAAnalyticsService::sec_dcf_inputs(const QJsonObject& params) {
-    run_python_json("Analytics/corporateFinance/valuation/sec_data_adapter.py", "build_dcf_inputs", params,
-                    "sec_dcf_inputs");
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// Backtesting bridges — run a registered Fincept strategy (FCT-…) across providers.
-// Bridge ABI is (strategy_id, params_json): strategy_id occupies the command slot.
-// ═══════════════════════════════════════════════════════════════════════════════
-
-void MAAnalyticsService::run_backtest(const QString& provider, const QString& strategy_id, const QJsonObject& params) {
-    QString script;
-    if (provider == "backtestingpy")
-        script = "Analytics/backtesting/backtestingpy/btp_fincept_bridge.py";
-    else if (provider == "fasttrade")
-        script = "Analytics/backtesting/fasttrade/ft_fincept_bridge.py";
-    else if (provider == "vectorbt")
-        script = "Analytics/backtesting/vectorbt/vbt_fincept_bridge.py";
-    else if (provider == "zipline")
-        script = "Analytics/backtesting/zipline/zp_fincept_bridge.py";
-    else
-        script = "Analytics/backtesting/bt/bt_fincept_bridge.py"; // default provider: bt
-    run_python_json(script, strategy_id, params, "backtest_" + provider);
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// VisionQuant — candlestick-pattern intelligence (CNN autoencoder + FAISS index).
-// All four CLIs use the standard (command, JSON) protocol → no shim. venv-numpy2
-// (torch/faiss/PIL present). build_index is long-running; the rest are one-shot.
-// ═══════════════════════════════════════════════════════════════════════════════
-
-void MAAnalyticsService::run_vision_engine(const QString& command, const QJsonObject& params) {
-    run_python_json("vision_quant/engine.py", command, params, "vq_engine_" + command);
-}
-void MAAnalyticsService::run_vision_scorer(const QString& command, const QJsonObject& params) {
-    run_python_json("vision_quant/scorer.py", command, params, "vq_scorer_" + command);
-}
-void MAAnalyticsService::run_vision_backtest(const QJsonObject& params) {
-    run_python_json("vision_quant/backtester.py", "backtest", params, "vq_backtest");
-}
-void MAAnalyticsService::run_vision_index(const QString& command, const QJsonObject& params) {
-    run_python_json("vision_quant/setup_index.py", command, params, "vq_index_" + command);
-}
-
-// Data connectors (scripts/*_data.py) moved to services/connectors/ConnectorService, which
-// the MCP data_* tools, the Data Sources › CATALOG tab and the workflow nodes share.
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // DATAHUB PRODUCER — ma:*
@@ -913,7 +504,7 @@ void MAAnalyticsService::ensure_registered_with_hub() {
     hub.set_policy_pattern(QStringLiteral("ma:*"), policy);
 
     hub_registered_ = true;
-    LOG_INFO("MAAnalyticsService", "Registered with DataHub (ma:*)");
+    LOG_DEBUG("MAAnalyticsService", "Registered with DataHub (ma:*)");
 }
 
 } // namespace fincept::services::ma

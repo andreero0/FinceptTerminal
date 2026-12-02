@@ -1996,14 +1996,6 @@ Mercati, azioni, portafoglio, approfondimenti macro.</translation>
         <translation>L'uso in rete è considerato distribuzione</translation>
     </message>
     <message>
-        <source>COMMERCIAL LICENSE</source>
-        <translation>LICENZA COMMERCIALE</translation>
-    </message>
-    <message>
-        <source>Required for commercial deployment</source>
-        <translation>Necessaria per la distribuzione commerciale</translation>
-    </message>
-    <message>
         <source>No source sharing required</source>
         <translation>Nessuna condivisione del codice sorgente richiesta</translation>
     </message>
@@ -2050,18 +2042,6 @@ Mercati, azioni, portafoglio, approfondimenti macro.</translation>
     <message>
         <source>License (AGPL-3.0)</source>
         <translation>Licenza (AGPL-3.0)</translation>
-    </message>
-    <message>
-        <source>Commercial License</source>
-        <translation>Licenza commerciale</translation>
-    </message>
-    <message>
-        <source>Trademark Policy</source>
-        <translation>Politica sui marchi</translation>
-    </message>
-    <message>
-        <source>Contributor CLA</source>
-        <translation>CLA del contributore</translation>
     </message>
     <message>
         <source>Official Website</source>
@@ -20490,8 +20470,8 @@ Formato atteso:
         <translation>EROGAZIONE DEL SERVIZIO</translation>
     </message>
     <message>
-        <source>Provide and maintain terminal features, process transactions, and deliver data feeds</source>
-        <translation>Fornire e mantenere le funzionalità del terminale, elaborare le transazioni e fornire i flussi di dati</translation>
+        <source>Provide and maintain terminal features and process transactions</source>
+        <translation>Fornire e mantenere le funzionalità del terminale ed elaborare le transazioni</translation>
     </message>
     <message>
         <source>SECURITY</source>
@@ -31542,8 +31522,8 @@ Crea un ticket reale e il nostro team risponderà entro 24 ore.</translation>
         <translation>DESCRIZIONE DEL SERVIZIO</translation>
     </message>
     <message>
-        <source>Fincept Terminal is a desktop financial intelligence terminal providing market data, analytics, trading tools, and AI-powered research capabilities.</source>
-        <translation>Fincept Terminal è un terminale desktop di intelligence finanziaria che fornisce dati di mercato, analisi, strumenti di trading e funzionalità di ricerca basate sull'IA.</translation>
+        <source>Fincept Terminal is open-source desktop software for financial research, with analytics, trading tools and AI-powered research. Market data is fetched on your device from the sources you choose; Fincept does not supply exchange price data.</source>
+        <translation>Fincept Terminal è un software desktop open source per la ricerca finanziaria, con analisi, strumenti di trading e ricerca basata sull'IA. I dati di mercato vengono recuperati sul tuo dispositivo dalle fonti che scegli; Fincept non fornisce dati sui prezzi di borsa.</translation>
     </message>
     <message>
         <source>USER ACCOUNTS AND REGISTRATION</source>
@@ -32213,24 +32193,20 @@ Crea un ticket reale e il nostro team risponderà entro 24 ore.</translation>
         <translation>Copyright 2024-2026 Fincept Corporation. Tutti i diritti riservati.</translation>
     </message>
     <message>
-        <source>This software is licensed under AGPL-3.0-or-later for open source use, with a separate commercial license available for enterprise deployment.</source>
-        <translation>Questo software è concesso in licenza con AGPL-3.0-or-later per l'uso open source, con una licenza commerciale separata disponibile per il deployment aziendale.</translation>
-    </message>
-    <message>
         <source>DATA PROVIDER ACKNOWLEDGMENTS</source>
         <translation>RICONOSCIMENTI AI FORNITORI DI DATI</translation>
     </message>
     <message>
-        <source>Market data provided by various exchanges and data vendors</source>
-        <translation>Dati di mercato forniti da varie borse e fornitori di dati</translation>
+        <source>Market data fetched on your device from the exchanges, brokers and data vendors you choose</source>
+        <translation>Dati di mercato recuperati sul tuo dispositivo da borse, broker e fornitori di dati che scegli</translation>
     </message>
     <message>
         <source>Economic data from DBnomics, FRED, and government sources</source>
         <translation>Dati economici da DBnomics, FRED e fonti governative</translation>
     </message>
     <message>
-        <source>News data from licensed news aggregation services</source>
-        <translation>Dati di notizie da servizi di aggregazione di notizie con licenza</translation>
+        <source>News from publishers' public RSS feeds</source>
+        <translation>Notizie dai feed RSS pubblici degli editori</translation>
     </message>
     <message>
         <source>Geopolitical data from HDX and public sources</source>

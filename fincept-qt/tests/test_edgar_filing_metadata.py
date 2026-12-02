@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import PropertyMock, patch
 
-BASE = Path(__file__).resolve().parents[1] / "scripts/mcp/edgar/base.py"
+BASE = Path(__file__).resolve().parents[1] / "scripts/fincept_mcp/edgar/base.py"
 SPEC = importlib.util.spec_from_file_location("fincept_edgar_metadata", BASE)
 base = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(base)

@@ -8,8 +8,8 @@ import pathlib
 import sys
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'scripts/mcp'))
-from fincept_research_mcp import ResearchBridge, PUBLIC_TOOLS, COMMANDS, ok, object_payload, NoRedirect
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'scripts/fincept_mcp'))
+from fincept_research_mcp import ResearchBridge, PUBLIC_TOOLS, COMMANDS, ok, object_payload, NoRedirect, TOKEN_ENV
 
 class FakeBridge(ResearchBridge):
     def __init__(self):
@@ -28,20 +28,35 @@ class FakeBridge(ResearchBridge):
 
 class Tests(unittest.TestCase):
     def test_stdio_entrypoint_does_not_modify_signed_script_directory(self):
-        source = pathlib.Path(__file__).resolve().parents[1] / 'scripts/mcp'
+        source = pathlib.Path(__file__).resolve().parents[1] / 'scripts/fincept_mcp'
         with tempfile.TemporaryDirectory(prefix='signed-bridge-', dir=pathlib.Path(__file__).parent) as tmp:
             folder = pathlib.Path(tmp)
             names = {'fincept_research_mcp.py', 'fincept_mcp_stdio.py', 'research_valuation.py'}
             for name in names:
                 shutil.copy2(source / name, folder / name)
             env = {key: value for key, value in os.environ.items() if not key.startswith('PYTHON')}
-            env['FINCEPT_MCP_TOKEN'] = 'synthetic-test-token'
+            env[TOKEN_ENV] = 'synthetic-test-token'
             request = json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'}) + chr(10)
-            result = subprocess.run([sys.executable, str(folder / 'fincept_research_mcp.py'),
+            # Upstream's stdio loop (v4.5.2+) drops queued requests at EOF, as a
+            # real client keeps stdin open until it has its answer: do the same.
+            proc = subprocess.Popen([sys.executable, str(folder / 'fincept_research_mcp.py'),
                                      '--url', 'http://127.0.0.1:41720/mcp'],
-                                    input=request, text=True, capture_output=True, env=env, timeout=10)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            reply = json.loads(result.stdout)
+                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    text=True, env=env)
+            try:
+                proc.stdin.write(request)
+                proc.stdin.flush()
+                line = proc.stdout.readline()
+                proc.stdin.close()
+                proc.wait(timeout=10)
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+                proc.stdout.close()
+                proc.stderr.close()
+            self.assertEqual(proc.returncode, 0)
+            reply = json.loads(line)
             self.assertIn('valuation_cashflows', {t['name'] for t in reply['result']['tools']})
             self.assertEqual({p.name for p in folder.iterdir()}, names)
     def test_private_and_action_tools_never_reach_upstream(self):

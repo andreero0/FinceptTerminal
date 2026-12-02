@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import unittest
 
-MODULE = Path(__file__).resolve().parents[1] / "scripts" / "mcp" / "research_valuation.py"
+MODULE = Path(__file__).resolve().parents[1] / "scripts" / "fincept_mcp" / "research_valuation.py"
 SPEC = importlib.util.spec_from_file_location("research_valuation", MODULE)
 valuation = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(valuation)

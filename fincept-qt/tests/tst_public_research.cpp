@@ -92,7 +92,7 @@ void TstPublicResearch::scoped_fincept_profile_preserves_public_services() {
     QCOMPARE(server.value("args").toArray().size(), 3);
     QVERIFY(!server.contains("env")); // token inherited, never embedded in config
     const auto overrides = override_values(ca::codex_fincept_research_overrides("/safe/python", "/safe/bridge.py", "http://127.0.0.1:41720/mcp"));
-    QCOMPARE(quoted_value(overrides.value("mcp_servers.research_fincept.env_vars")).toArray(), QJsonArray{"FINCEPT_MCP_TOKEN"});
+    QCOMPARE(quoted_value(overrides.value("mcp_servers.research_fincept.env_vars")).toArray(), QJsonArray{QString::fromLatin1(fincept::harness::kMcpTokenEnvVar)});
     QCOMPARE(quoted_value(overrides.value("mcp_servers.research_fincept.enabled_tools")).toArray(), QJsonArray::fromStringList(ca::fincept_research_tools()));
     QVERIFY(!ca::codex_mcp_names(metadata(QJsonArray{::server("research_fincept")})).has_value());
 }

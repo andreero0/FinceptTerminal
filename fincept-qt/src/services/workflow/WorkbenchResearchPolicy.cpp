@@ -336,10 +336,10 @@ services::coding_agents::RunRequest make_run_request(const ValidatedPackage& p, 
                                                     services::coding_agents::AgentKind agent) {
     using namespace services::coding_agents;
     RunRequest request;
-    request.agent = agent;
+    request.harness = research_harness_id(agent);
     if (agent == AgentKind::Claude)
         request.model = QString::fromLatin1(kClaudeResearchModel);
-    request.mode = RunMode::Analysis;
+    request.permission = PermissionMode::ReadOnly;
     request.use_fincept_tools = true;
     request.research_tool_profile = QString::fromLatin1(kResearchToolProfile);
     request.workdir = directory;

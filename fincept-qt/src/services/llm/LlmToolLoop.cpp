@@ -45,6 +45,16 @@ void llm_tool_loop_add_usage(LlmResponse& total, const LlmResponse& round) {
 
 void emit_tool_done(const QString& display, const QJsonObject& args, const mcp::ToolResult& tr, qint64 elapsed_ms,
                     bool parallel) {
+    // Every provider path reports a finished call here, so this is the one INFO line per
+    // tool call (policy B.4): the tool by name, never its arguments or its result.
+    if (Logger::instance().should_log(LogLevel::Info, kLlmToolLoopTag)) {
+        QList<LogField> fields{{"tool", display}, {"ok", tr.success}, {"duration_ms", elapsed_ms}};
+        if (parallel)
+            fields.append(LogField("parallel", true));
+        if (!tr.success)
+            fields.append(LogField("error", tr.error.left(120)));
+        LOG_INFO(kLlmToolLoopTag, logf("LLM tool call finished", fields));
+    }
     detail::emit_progress(tool_stream_prefix() +
                           encode_tool_done(make_tool_done(detail::tool_progress_label(display, args), tr, elapsed_ms,
                                                           parallel)) +
@@ -52,29 +62,29 @@ void emit_tool_done(const QString& display, const QJsonObject& args, const mcp::
 }
 
 LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& url,
-                                     const QMap<QString, QString>& headers, QSet<QString> activated_tools) {
+                                     const QMap<QString, QString>& headers) {
     LlmResponse resp;
     LlmResponse usage; // summed over every round of this loop
-    // Bounded, LRU-evicting view over the discovered-tool set — see
-    // ActivationTracker for why an unbounded set defeats Tier-0.
-    detail::ActivationTracker activated(activated_tools);
-    // MiniMax-style models spend 3 rounds per action (tool_list → tool_describe
-    // → actual call), so the default 40 gives ~13 real actions — enough for a
-    // full report template fill. Below ~12 silently cripples report-builder flows.
+    // Operating the terminal takes a few rounds per task (look, open, act,
+    // read), and ui_act batches up to ten steps per round.
     const int MAX_ROUNDS = active_max_tool_rounds();
     // Rounds bound the token spend; the deadline bounds the wait. A round that
     // long-polls a background job can take 30 s, so MAX_ROUNDS alone leaves the
     // turn unbounded in wall-clock terms.
     detail::ToolLoopBudget budget(MAX_ROUNDS);
-    LOG_INFO(kLlmToolLoopTag, QString("TOOL LOOP: starting (max %1 rounds, %2 s deadline, model=%3)")
-                                  .arg(MAX_ROUNDS)
-                                  .arg(detail::tool_loop_deadline_ms() / 1000)
-                                  .arg(model_));
+    LOG_DEBUG(kLlmToolLoopTag, QString("TOOL LOOP: starting (max %1 rounds, %2 s deadline, model=%3)")
+                                   .arg(MAX_ROUNDS)
+                                   .arg(detail::tool_loop_deadline_ms() / 1000)
+                                   .arg(model_));
+
+    // Replies that only announced a next step ("I'll look for…") and were sent back.
+    int intent_nudges = 0;
+    constexpr int kMaxIntentNudges = 3;
 
     for (int round = 0; !budget.exhausted(); ++round) {
         // Stop pressed: leave before issuing another request or running more tools.
         if (detail::cancel_requested()) {
-            LOG_INFO(kLlmToolLoopTag, QString("TOOL LOOP: cancelled by user before round %1").arg(round));
+            LOG_DEBUG(kLlmToolLoopTag, QString("TOOL LOOP: cancelled by user before round %1").arg(round));
             resp.cancelled = true;
             resp.error = "Request cancelled";
             return resp;
@@ -86,8 +96,8 @@ LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& ur
         // Temperature intentionally omitted — provider default.
         apply_openai_token_limit(fu);
 
-        QJsonArray tools = mcp::McpService::instance().format_tools_for_openai(
-            detail::apply_request_policy(tool_filter_), activated.names());
+        QJsonArray tools =
+            mcp::McpService::instance().format_tools_for_openai(detail::apply_request_policy(tool_filter_));
         if (!tools.isEmpty())
             fu["tools"] = tools;
 
@@ -100,6 +110,11 @@ LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& ur
         auto doc = QJsonDocument::fromJson(http.body);
         if (doc.isNull()) {
             resp.error = "Parse error in tool follow-up";
+            LOG_ERROR(kLlmToolLoopTag, logf("Tool follow-up response is not valid JSON",
+                                            {{"provider", provider_},
+                                             {"model", model_},
+                                             {"round", round},
+                                             {"bytes", http.body.size()}}));
             return resp;
         }
         QJsonObject rj = doc.object();
@@ -141,11 +156,11 @@ LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& ur
                     c.display = c.display.mid(sep + 2);
                 c.display.replace(QStringLiteral("-dot-"), QStringLiteral("."));
 
-                LOG_INFO(kLlmToolLoopTag,
-                         QString("TOOL LOOP r%1: executing %2 args=%3")
-                             .arg(round)
-                             .arg(c.wire_name,
-                                  QString::fromUtf8(QJsonDocument(c.args).toJson(QJsonDocument::Compact)).left(200)));
+                LOG_DEBUG(kLlmToolLoopTag,
+                          logf("LLM tool call started",
+                               {{"tool", c.display},
+                                {"round", round},
+                                {"args_bytes", QJsonDocument(c.args).toJson(QJsonDocument::Compact).size()}}));
                 // Progress lines are emitted here, on the loop thread, in the
                 // model's order — not from the workers, whose completion order
                 // is arbitrary and whose thread has no business touching the UI.
@@ -153,9 +168,6 @@ LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& ur
                 calls.push_back(std::move(c));
             }
 
-            // allow_defer is set inside execute_tool_calls: this is the one call
-            // site that knows about the job_* tools, so it is the one allowed to
-            // receive a receipt instead of a result for a long-running tool.
             QElapsedTimer round_clock;
             round_clock.start();
             const auto results = detail::execute_tool_calls(calls);
@@ -163,18 +175,10 @@ LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& ur
             for (std::size_t k = 0; k < calls.size(); ++k) {
                 const auto& c = calls[k];
                 const auto& tr = results[k];
-                LOG_INFO(kLlmToolLoopTag,
-                         QString("TOOL LOOP r%1: %2 -> %3 (msg=%4 err=%5)")
-                             .arg(round)
-                             .arg(c.wire_name, tr.success ? "OK" : "FAIL", tr.message.left(120), tr.error.left(120)));
                 // Completion record, in the model's order like the start lines.
                 // A multi-call round reports its wall time (calls overlap).
+                // emit_tool_done also writes the "LLM tool call finished" line.
                 emit_tool_done(c.display, c.args, tr, round_ms, calls.size() > 1);
-                // If this was a discovery call (tool_list / tool_describe), declare
-                // what it surfaced so the model can actually call it next round.
-                // Applied in the model's order so the activation LRU evicts the
-                // same way it did when execution was sequential.
-                detail::note_tool_activations(c.display, c.args, tr, activated);
                 loop_messages.append(QJsonObject{{"role", "tool"},
                                                  {"tool_call_id", c.call_id},
                                                  {"content", detail::encode_tool_result_for_llm(c.display, tr)}});
@@ -184,6 +188,23 @@ LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& ur
 
         // Final text response
         resp.content = strip_think_blocks(extract_openai_message_text(msg));
+
+        // An announcement is not an answer. "I'll look for a script that…" with no tool
+        // call ends the turn on a promise; send it back (bounded) so the model either
+        // takes the step or writes the answer it has.
+        if (intent_nudges < kMaxIntentNudges && looks_like_unfinished_intent(resp.content)) {
+            ++intent_nudges;
+            LOG_INFO(kLlmToolLoopTag, logf("Model announced a step without taking it, asking it to act",
+                                           {{"provider", provider_}, {"round", round}, {"attempt", intent_nudges}}));
+            loop_messages.append(QJsonObject{{"role", "assistant"}, {"content", resp.content}});
+            loop_messages.append(QJsonObject{
+                {"role", "user"},
+                {"content", "That was an announcement, not an answer, and nothing was done. Take that step now by "
+                            "calling the tool(s), or — if you already have what you need — write the complete final "
+                            "answer with the actual figures. Do not describe what you are going to do."}});
+            continue;
+        }
+
         resp.prompt_tokens = usage.prompt_tokens;
         resp.completion_tokens = usage.completion_tokens;
         resp.total_tokens = usage.total_tokens;
@@ -192,9 +213,9 @@ LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& ur
         // the Quick Chat bubble rendered as a bare "Error: ".
         if (!resp.success)
             resp.error = "The model returned an empty reply after using tools";
-        LOG_INFO(kLlmToolLoopTag, QString("TOOL LOOP: finished after %1 round(s) — %2 chars of text")
-                                      .arg(round + 1)
-                                      .arg(resp.content.length()));
+        LOG_DEBUG(kLlmToolLoopTag, QString("TOOL LOOP: finished after %1 round(s) — %2 chars of text")
+                                       .arg(round + 1)
+                                       .arg(resp.content.length()));
 
         // The "final" text may actually contain text-based tool markup
         // (<minimax:tool_call>, <invoke name=…>, etc.) that the model emitted
@@ -205,8 +226,8 @@ LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& ur
             QStringLiteral("<\\s*/?\\s*(?:\\w+\\s*:\\s*)?tool_call\\b|<\\s*invoke\\s+name="),
             QRegularExpression::CaseInsensitiveOption);
         if (resp.success && rx_has_text_markup.match(resp.content).hasMatch()) {
-            LOG_INFO(kLlmToolLoopTag,
-                     "TOOL LOOP: final content has text-tool markup — re-routing through text-extraction");
+            LOG_DEBUG(kLlmToolLoopTag,
+                      "TOOL LOOP: final content has text-tool markup — re-routing through text-extraction");
             QString user_msg;
             for (const auto& v : loop_messages) {
                 QJsonObject o = v.toObject();
@@ -244,10 +265,9 @@ LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& ur
         apply_openai_token_limit(fu);
         // Keep tools available so structured tool_calls still work. Stripping
         // them used to force text-markup mode (raw <minimax:tool_call> blobs)
-        // which leaked into the chat bubble. Carry the activated set so a
-        // last-ditch tool call can still reference a discovered tool.
-        QJsonArray tools = mcp::McpService::instance().format_tools_for_openai(
-            detail::apply_request_policy(tool_filter_), activated.names());
+        // which leaked into the chat bubble.
+        QJsonArray tools =
+            mcp::McpService::instance().format_tools_for_openai(detail::apply_request_policy(tool_filter_));
         if (!tools.isEmpty())
             fu["tools"] = tools;
 
@@ -267,8 +287,8 @@ LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& ur
                     resp.completion_tokens = usage.completion_tokens;
                     resp.total_tokens = usage.total_tokens;
                     resp.success = !resp.content.isEmpty();
-                    LOG_INFO(kLlmToolLoopTag,
-                             QString("TOOL LOOP: summary fallback produced %1 chars").arg(resp.content.length()));
+                    LOG_DEBUG(kLlmToolLoopTag,
+                              QString("TOOL LOOP: summary fallback produced %1 chars").arg(resp.content.length()));
 
                     // If the model emitted text-tool markup instead of structured
                     // tool_calls, run it through extraction so the markup is
@@ -277,7 +297,7 @@ LlmResponse LlmService::do_tool_loop(QJsonArray loop_messages, const QString& ur
                         QStringLiteral("<\\s*/?\\s*(?:\\w+\\s*:\\s*)?tool_call\\b|<\\s*invoke\\s+name="),
                         QRegularExpression::CaseInsensitiveOption);
                     if (resp.success && rx_has_text_markup.match(resp.content).hasMatch()) {
-                        LOG_INFO(kLlmToolLoopTag, "TOOL LOOP: summary fallback has text-tool markup — re-routing");
+                        LOG_DEBUG(kLlmToolLoopTag, "TOOL LOOP: summary fallback has text-tool markup — re-routing");
                         QString user_msg;
                         for (const auto& v : loop_messages) {
                             QJsonObject o = v.toObject();
@@ -320,8 +340,8 @@ std::optional<LlmResponse> LlmService::try_extract_and_execute_text_tool_calls(c
     // ── Pattern 4: ```tool_call\n{"name":"...", "arguments":{...}}\n```
     // ── Pattern 5: function_name(arg1, arg2) style calls embedded in text
 
-    LOG_INFO(kLlmToolLoopTag,
-             "Checking for text-based tool calls in response (" + QString::number(content.length()) + " chars)");
+    LOG_DEBUG(kLlmToolLoopTag,
+              "Checking for text-based tool calls in response (" + QString::number(content.length()) + " chars)");
 
     // Pattern matching lives in LlmContentExtractors (shared with the Fincept
     // async path, which is prompt-injected and therefore always text-mode).
@@ -361,14 +381,14 @@ std::optional<LlmResponse> LlmService::try_extract_and_execute_text_tool_calls(c
     if (calls.empty())
         return std::nullopt;
 
-    LOG_INFO(kLlmToolLoopTag, QString("Detected %1 text-based tool call(s) in response").arg(calls.size()));
+    LOG_DEBUG(kLlmToolLoopTag, QString("Detected %1 text-based tool call(s) in response").arg(calls.size()));
 
     // Execute each detected tool call
     QString tool_results;
     for (const auto& tc : calls) {
         if (detail::cancel_requested())
             break;
-        LOG_INFO(kLlmToolLoopTag, "Executing text-detected tool: " + tc.name);
+        LOG_DEBUG(kLlmToolLoopTag, "Executing text-detected tool: " + tc.name);
         int sep_disp = tc.name.indexOf(QStringLiteral("__"));
         QString display = (sep_disp >= 0) ? tc.name.mid(sep_disp + 2) : tc.name;
         display.replace(QStringLiteral("-dot-"), QStringLiteral("."));
@@ -385,7 +405,7 @@ std::optional<LlmResponse> LlmService::try_extract_and_execute_text_tool_calls(c
         // JSON valid and marks in-place what it dropped.
         //
         // No result_id handoff here: the follow-up request on this path attaches
-        // no tools, so pointing the model at result_fetch would be a dead
+        // no tools, so pointing the model at ui_read would be a dead
         // instruction. This path is the fallback for models without structured
         // tool calls; the structured loop above is where the overflow store applies.
         QString result_content;

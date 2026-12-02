@@ -13,8 +13,8 @@
 namespace fincept::services::coding_agents {
 
 struct SystemPromptContext {
-    AgentKind agent = AgentKind::Claude;
-    RunMode mode = RunMode::Analysis;
+    QString harness = QStringLiteral("claude"); // registry id (not used in the text today)
+    PermissionMode permission = PermissionMode::ReadOnly;
     bool tools_enabled = true;
     bool public_research_tools = false;
     QString mcp_server_name = QStringLiteral("fincept"); // the name the agent sees the terminal's MCP server under
@@ -22,16 +22,17 @@ struct SystemPromptContext {
     QDateTime now; // local time; invalid → current time
 };
 
-/// Who the user is, the clock, how to use the terminal's MCP tools (tool_list /
-/// tool_describe / tool_invoke, job_* for long tools, result_fetch for large
-/// results), where deliverables go and what never to do.
+/// Who the user is, the clock, how to use the terminal's MCP tools (the ui_*
+/// tools that operate the screen, python for the bundled scripts, ui_read for
+/// parked large results), where deliverables go and what never to do.
 ///
 /// Written with no % ^ & | < > ! or double-quote characters so that, after
 /// cmd_safe_text(), it survives a cmd.exe command line unchanged in meaning.
 QString build_agent_system_prompt(const SystemPromptContext& ctx);
 
-/// Codex has no --append-system-prompt: wrap the context and the request in
-/// clearly delimited blocks.
+/// For harnesses without a system-prompt flag (Codex, and the adapters whose
+/// CLI documents none): wrap the context and the request in clearly delimited
+/// blocks.
 QString wrap_codex_prompt(const QString& system_prompt, const QString& user_prompt);
 
 /// Strip the characters cmd.exe interprets (% ^ & | < > ! ") and fold newlines
